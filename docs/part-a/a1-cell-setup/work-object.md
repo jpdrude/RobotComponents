@@ -62,9 +62,20 @@ warnings, cycle time **10.5 s**.
 
 `wobjdata` holds two frames: the **user frame** (here none: `[[0, 0, 0], [1, 0, 0, 0]]`,
 the robot's base) and the **object frame** inside it (here the table,
-`[[350, -150, 150], …]`). The [[Work Object]] component writes its *Plane* as the object
-frame. Targets used with `\WObj:=table` are measured from the object frame. ABB's reference:
-[RAPID Instructions, Functions and Data types][abb-ifd] ([[abb:wobjdata]]).
+`[[350, -150, 150], …]`). Targets used with `\WObj:=table` are measured from the object frame.
+ABB's reference: [RAPID Instructions, Functions and Data types][abb-ifd] ([[abb:wobjdata]]).
+
+Both inputs of the [[Work Object]] component take planes **in world coordinates**:
+
+- *User Frame* (optional, default world XY) is written as the `uframe` as it is.
+- *Plane* is the object frame. The controller reads `oframe` **inside** the user frame, so the
+  component writes *Plane* converted into the user frame's coordinates (rotation included, not
+  just the origin subtracted). With the default user frame nothing is converted, and the
+  `wobjdata` is the same as above.
+
+Use a user frame for the thing you measure once (a table, a fixture base) and the object frame
+for what sits on it (a part). Moving the table then means editing only the `uframe` on the
+controller; the `oframe` and every target stay valid.
 
 ## Gotchas
 
@@ -76,6 +87,16 @@ frame. Targets used with `\WObj:=table` are measured from the object frame. ABB'
     [[Path Generator]] shows the same offset, so the preview and the robot agree; the points
     are just not where you drew them. Always give targets used with a work object that work
     object's plane as *Reference Plane*.
+
+!!! note "No user frame on a work object moved by an external axis"
+    With an *External Axis* the work object is movable (`ufprog` FALSE), and the controller
+    computes the user frame itself from the axis. The component then ignores *User Frame* with a
+    warning and writes `[[0, 0, 0], [1, 0, 0, 0]]`, so the preview matches the robot.
+
+!!! note "Deconstruct Work Object gives the object frame relative to the user frame"
+    The *Plane* output of [[Deconstruct Work Object]] is the `oframe` as written to RAPID. With a
+    user frame set, that is the plane relative to the user frame, not the world plane you wired
+    into the Work Object.
 
 ## Try it
 
