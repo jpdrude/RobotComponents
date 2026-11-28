@@ -15,6 +15,7 @@
 // System Libs
 using System;
 using System.Collections.Generic;
+using System.Linq;
 // Grasshopper Libs
 using Grasshopper.Kernel;
 using Grasshopper.Kernel.Data;
@@ -58,11 +59,14 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
         protected override void RegisterInputParams(GH_InputParamManager pManager)
         {
             pManager.AddTextParameter("Name", "N", "Work Object Name as Text", GH_ParamAccess.item, "wobj1");
-            pManager.AddPlaneParameter("Plane", "WP", "Plane of the Work Object as Plane", GH_ParamAccess.item, Plane.WorldXY);
+            pManager.AddPlaneParameter("Plane", "WP", "Plane of the Work Object (object frame) in world coordinates as Plane", GH_ParamAccess.item, Plane.WorldXY);
+            pManager.AddPlaneParameter("User Frame", "UF", "User Frame of the Work Object in world coordinates as Plane. " +
+                "The object frame is written relative to it. Defaults to the world XY plane (no user frame).", GH_ParamAccess.item, Plane.WorldXY);
             pManager.AddParameter(new Param_ExternalAxis(), "External Axis", "EA", "External Axis as an External Axis", GH_ParamAccess.item);
 
             pManager[1].Optional = true;
             pManager[2].Optional = true;
+            pManager[3].Optional = true;
         }
 
         /// <summary>
@@ -83,18 +87,40 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
             // Input variables
             string name = "wobj1";
             Plane plane = Plane.WorldXY;
+            Plane userFrame = Plane.WorldXY;
             IExternalAxis externalAxis = null;
 
             // Catch the input data
             if (!DA.GetData(0, ref name)) { return; }
             if (!DA.GetData(1, ref plane)) { return; }
-            if (!DA.GetData(2, ref externalAxis)) { externalAxis = null; }
+            if (!DA.GetData(2, ref userFrame)) { userFrame = Plane.WorldXY; }
+            if (!DA.GetData(3, ref externalAxis)) { externalAxis = null; }
+
+            if (!userFrame.IsValid)
+            {
+                AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "The User Frame is not a valid plane.");
+                return;
+            }
+
+            // A movable work object (coupled external axis, ufprog FALSE) gets its user frame from
+            // the controller, which ignores the uframe in the wobjdata. Keep the preview consistent
+            // with the robot by ignoring a user frame here as well.
+            if (externalAxis != null && !IsWorldXY(userFrame))
+            {
+                AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, "The User Frame is ignored for a Work Object coupled to an External Axis: " +
+                    "the controller defines the user frame of a movable work object itself.");
+                userFrame = Plane.WorldXY;
+            }
 
             // Replace spaces
             name = HelperMethods.ReplaceSpacesAndRemoveNewLines(name);
 
+            // The object frame (oframe) is defined in the user frame (uframe): express the world plane relative to it
+            Plane objectFrame = new Plane(plane);
+            objectFrame.Transform(Transform.PlaneToPlane(userFrame, Plane.WorldXY));
+
             // Make work object
-            WorkObject workObject = new WorkObject(name, plane, externalAxis);
+            WorkObject workObject = new WorkObject(name, userFrame, objectFrame, externalAxis);
 
             // Output
             DA.SetData(0, workObject);
@@ -108,6 +134,20 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
             base.AfterSolveInstance();
 
             _tree = this.Params.Output[0].VolatileData as GH_Structure<GH_WorkObject>;
+
+            // An iteration that returned without output (e.g. an invalid User Frame, shown as an error)
+            // leaves a null item: skip the renaming and register no names in that case.
+            if (_tree == null || _tree.AllData(false).Any(item => item == null))
+            {
+                _toRegister.Clear();
+                GH_Document document = this.OnPingDocument();
+                if (document != null)
+                {
+                    _objectManager = DocumentManager.GetDocumentObjectManager(document);
+                    _objectManager.CheckVariableNames(this);
+                }
+                return;
+            }
 
             if (_tree.Branches.Count != 0)
             {
@@ -181,7 +221,7 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
         /// </summary>
         public override Guid ComponentGuid
         {
-            get { return new Guid("79EC45E0-CA61-4658-9DDD-FA8A38290794"); }
+            get { return new Guid("fd61d25d-92ef-41e4-a036-a3c3cb685d04"); }
         }
         #endregion
 
@@ -223,6 +263,17 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
         #endregion
 
         #region additional methods
+        /// <summary>
+        /// Returns whether a plane coincides with the world XY plane (within 1e-6).
+        /// </summary>
+        private static bool IsWorldXY(Plane plane)
+        {
+            const double tolerance = 1e-6;
+            return plane.Origin.DistanceTo(Point3d.Origin) < tolerance &&
+                plane.XAxis.EpsilonEquals(Vector3d.XAxis, tolerance) &&
+                plane.YAxis.EpsilonEquals(Vector3d.YAxis, tolerance);
+        }
+
         /// <summary>
         /// Updates the variable names in the data tree
         /// </summary>
