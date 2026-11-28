@@ -16,6 +16,8 @@
 using System;
 // Grasshopper Libs
 using Grasshopper.Kernel;
+// Rhino Libs
+using Rhino.Geometry;
 // RobotComponents Libs
 using RobotComponents.ABB.Definitions;
 using RobotComponents.ABB.Gh.Parameters.Definitions;
@@ -49,7 +51,8 @@ namespace RobotComponents.ABB.Gh.Components.Deconstruct.Definitions
         protected override void RegisterOutputParams(GH_OutputParamManager pManager)
         {
             pManager.Register_StringParam("Name", "N", "Name as string");
-            pManager.Register_PlaneParam("Plane", "WP", "Work Object Plane as a Plane");
+            pManager.Register_PlaneParam("Plane", "WP", "Plane of the Work Object (object frame) in world coordinates as a Plane");
+            pManager.Register_PlaneParam("User Frame", "UF", "User Frame of the Work Object in world coordinates as a Plane");
             pManager.RegisterParam(new Param_ExternalAxis(), "External Axis", "EA", "External Axis as External Axis");
         }
 
@@ -74,9 +77,16 @@ namespace RobotComponents.ABB.Gh.Components.Deconstruct.Definitions
                 }
 
                 // Output
+                // The object frame is stored relative to the user frame: express it in world coordinates,
+                // i.e. the plane that goes into the Plane input of the Work Object component.
+                Plane plane = new Plane(workObject.ObjectFrame);
+                plane.Transform(Transform.PlaneToPlane(Plane.WorldXY, workObject.UserFrame));
+
+                // Output
                 DA.SetData(0, workObject.Name);
-                DA.SetData(1, workObject.ObjectFrame);
-                DA.SetData(2, workObject.ExternalAxis);
+                DA.SetData(1, plane);
+                DA.SetData(2, workObject.UserFrame);
+                DA.SetData(3, workObject.ExternalAxis);
             }
         }
 
@@ -111,7 +121,7 @@ namespace RobotComponents.ABB.Gh.Components.Deconstruct.Definitions
         /// </summary>
         public override Guid ComponentGuid
         {
-            get { return new Guid("1E29AF75-A85C-465C-AA44-561570CCD0AE"); }
+            get { return new Guid("fe769cd8-5378-410c-b8ba-f20a45a5d82b"); }
         }
         #endregion
     }
