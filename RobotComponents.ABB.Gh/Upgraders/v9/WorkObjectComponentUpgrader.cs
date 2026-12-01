@@ -25,18 +25,21 @@ namespace RobotComponents.ABB.Gh.Upgraders
 {
     /// <summary>
     /// Upgrades WorkObjectComponent_OBSOLETE2 (guid 79EC45E0-CA61-4658-9DDD-FA8A38290794)
-    /// instances to the live WorkObjectComponent (guid fd61d25d-92ef-41e4-a036-a3c3cb685d04).
+    /// instances to the live WorkObjectComponent (guid 6d3b8894-fbf9-4953-95db-710c4842b0f2).
+    /// (Until v10 this targeted fd61d25d-92ef-41e4-a036-a3c3cb685d04, now WorkObjectComponent_OBSOLETE3;
+    /// it now upgrades straight to the current component in one step.)
     /// </summary>
     /// <remarks>
-    /// Reference list — old -&gt; new parameter mapping (a User Frame input was inserted at index 2):
+    /// Reference list — old -&gt; new parameter mapping (a User Frame input was inserted at index 1,
+    /// Plane was renamed Object Frame):
     ///   Inputs:
     ///     0  Name           (text, item)               -&gt; 0  Name           (unchanged)
-    ///     1  Plane          (plane, item)              -&gt; 1  Plane          (unchanged)
-    ///     -                                            -&gt; 2  User Frame     (plane, item, new, default world XY)
+    ///     -                                            -&gt; 1  User Frame     (plane, item, new, default world XY)
+    ///     1  Plane     (WP) (plane, item)              -&gt; 2  Object Frame (OF)  (same type)
     ///     2  External Axis  (Param_ExternalAxis, item) -&gt; 3  External Axis  (unchanged)
     ///   Outputs:
     ///     0  Work Object (Param_WorkObject) -&gt; 0  Work Object
-    /// Values typed into an unwired Name or Plane input (persistent data) are carried over. The new
+    /// Values typed into an unwired Name or Plane (Object Frame) input (persistent data) are carried over. The new
     /// User Frame defaults to world XY, so the upgraded component writes the same wobjdata as before.
     /// </remarks>
     public class WorkObjectComponentUpgrader : IGH_UpgradeObject
@@ -48,7 +51,7 @@ namespace RobotComponents.ABB.Gh.Upgraders
         public Guid UpgradeFrom => new Guid("79EC45E0-CA61-4658-9DDD-FA8A38290794");
 
         /// <inheritdoc/>
-        public Guid UpgradeTo => new Guid("fd61d25d-92ef-41e4-a036-a3c3cb685d04");
+        public Guid UpgradeTo => new Guid("6d3b8894-fbf9-4953-95db-710c4842b0f2");
 
         /// <inheritdoc/>
         public IGH_DocumentObject Upgrade(IGH_DocumentObject target, GH_Document document)
@@ -58,7 +61,7 @@ namespace RobotComponents.ABB.Gh.Upgraders
             WorkObjectComponent newComponent = new WorkObjectComponent();
 
             UpgradeHelpers.MigrateInputByIndex(oldComponent, 0, newComponent, 0);
-            UpgradeHelpers.MigrateInputByIndex(oldComponent, 1, newComponent, 1);
+            UpgradeHelpers.MigrateInputByIndex(oldComponent, 1, newComponent, 2);
             UpgradeHelpers.MigrateInputByIndex(oldComponent, 2, newComponent, 3);
 
             if (oldComponent.Params.Input[0] is Param_String oldName && newComponent.Params.Input[0] is Param_String newName)
@@ -67,7 +70,7 @@ namespace RobotComponents.ABB.Gh.Upgraders
                 newName.PersistentData.AppendRange(oldName.PersistentData.AllData(true).Cast<GH_String>());
             }
 
-            if (oldComponent.Params.Input[1] is Param_Plane oldPlane && newComponent.Params.Input[1] is Param_Plane newPlane)
+            if (oldComponent.Params.Input[1] is Param_Plane oldPlane && newComponent.Params.Input[2] is Param_Plane newPlane)
             {
                 newPlane.PersistentData.Clear();
                 newPlane.PersistentData.AppendRange(oldPlane.PersistentData.AllData(true).Cast<GH_Plane>());

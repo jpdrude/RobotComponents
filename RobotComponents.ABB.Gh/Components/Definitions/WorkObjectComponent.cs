@@ -59,9 +59,9 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
         protected override void RegisterInputParams(GH_InputParamManager pManager)
         {
             pManager.AddTextParameter("Name", "N", "Work Object Name as Text", GH_ParamAccess.item, "wobj1");
-            pManager.AddPlaneParameter("Plane", "WP", "Plane of the Work Object (object frame) in world coordinates as Plane", GH_ParamAccess.item, Plane.WorldXY);
             pManager.AddPlaneParameter("User Frame", "UF", "User Frame of the Work Object in world coordinates as Plane. " +
                 "The object frame is written relative to it. Defaults to the world XY plane (no user frame).", GH_ParamAccess.item, Plane.WorldXY);
+            pManager.AddPlaneParameter("Object Frame", "OF", "Object Frame of the Work Object in world coordinates as Plane", GH_ParamAccess.item, Plane.WorldXY);
             pManager.AddParameter(new Param_ExternalAxis(), "External Axis", "EA", "External Axis as an External Axis", GH_ParamAccess.item);
 
             pManager[1].Optional = true;
@@ -92,8 +92,8 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
 
             // Catch the input data
             if (!DA.GetData(0, ref name)) { return; }
-            if (!DA.GetData(1, ref plane)) { return; }
-            if (!DA.GetData(2, ref userFrame)) { userFrame = Plane.WorldXY; }
+            if (!DA.GetData(1, ref userFrame)) { userFrame = Plane.WorldXY; }
+            if (!DA.GetData(2, ref plane)) { return; }
             if (!DA.GetData(3, ref externalAxis)) { externalAxis = null; }
 
             if (!userFrame.IsValid)
@@ -221,7 +221,7 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
         /// </summary>
         public override Guid ComponentGuid
         {
-            get { return new Guid("fd61d25d-92ef-41e4-a036-a3c3cb685d04"); }
+            get { return new Guid("6d3b8894-fbf9-4953-95db-710c4842b0f2"); }
         }
         #endregion
 
