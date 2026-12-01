@@ -68,8 +68,8 @@ ABB's reference: [RAPID Instructions, Functions and Data types][abb-ifd] ([[abb:
 Both inputs of the [[Work Object]] component take planes **in world coordinates**:
 
 - *User Frame* (optional, default world XY) is written as the `uframe` as it is.
-- *Plane* is the object frame. The controller reads `oframe` **inside** the user frame, so the
-  component writes *Plane* converted into the user frame's coordinates (rotation included, not
+- *Object Frame* is the object frame. The controller reads `oframe` **inside** the user frame, so
+  the component writes it converted into the user frame's coordinates (rotation included, not
   just the origin subtracted). With the default user frame nothing is converted, and the
   `wobjdata` is the same as above.
 
@@ -94,8 +94,9 @@ controller; the `oframe` and every target stay valid.
     warning and writes `[[0, 0, 0], [1, 0, 0, 0]]`, so the preview matches the robot.
 
 !!! note "Deconstruct Work Object gives back the world planes"
-    [[Deconstruct Work Object]] outputs *Plane* and *User Frame* in world coordinates, the same
-    planes that go into the Work Object component, so you can wire them straight back in. The
+    [[Deconstruct Work Object]] outputs *User Frame* and *Plane* (the object frame) in world
+    coordinates, the same planes that go into the Work Object component's *User Frame* and
+    *Object Frame*, so you can wire them straight back in. The
     `oframe` written to RAPID (relative to the user frame) is not output.
 
 ## Try it
