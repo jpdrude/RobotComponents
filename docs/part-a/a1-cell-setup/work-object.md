@@ -94,9 +94,8 @@ controller; the `oframe` and every target stay valid.
     warning and writes `[[0, 0, 0], [1, 0, 0, 0]]`, so the preview matches the robot.
 
 !!! note "Deconstruct Work Object gives back the world planes"
-    [[Deconstruct Work Object]] outputs *User Frame* and *Plane* (the object frame) in world
-    coordinates, the same planes that go into the Work Object component's *User Frame* and
-    *Object Frame*, so you can wire them straight back in. The
+    [[Deconstruct Work Object]] outputs *User Frame* and *Object Frame* in world coordinates, the
+    same planes that go into the Work Object component, so you can wire them straight back in. The
     `oframe` written to RAPID (relative to the user frame) is not output.
 
 ## Try it

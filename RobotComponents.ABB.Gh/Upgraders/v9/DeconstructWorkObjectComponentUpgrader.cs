@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
 // This file is part of Robot Components (Modified)
 // Original project: https://github.com/RobotComponents/RobotComponents
 // Modified project: https://github.com/jpdrude/RobotComponents
@@ -22,17 +22,20 @@ namespace RobotComponents.ABB.Gh.Upgraders
 {
     /// <summary>
     /// Upgrades DeconstructWorkObjectComponent_OBSOLETE (guid 1E29AF75-A85C-465C-AA44-561570CCD0AE)
-    /// instances to the live DeconstructWorkObjectComponent (guid fe769cd8-5378-410c-b8ba-f20a45a5d82b).
+    /// instances to the live DeconstructWorkObjectComponent (guid b7b15daa-586a-4ee8-a7c8-3157dfe0a6ac).
+    /// (Until v10 this targeted fe769cd8-5378-410c-b8ba-f20a45a5d82b, now DeconstructWorkObjectComponent_OBSOLETE2;
+    /// it now upgrades straight to the current component in one step.)
     /// </summary>
     /// <remarks>
-    /// Reference list — old -&gt; new parameter mapping (a User Frame output was inserted at index 2):
+    /// Reference list — old -&gt; new parameter mapping (a User Frame output was inserted at index 1,
+    /// Plane was renamed Object Frame):
     ///   Inputs:
     ///     0  Work Object    (Param_WorkObject, item)   -&gt; 0  Work Object    (unchanged)
     ///   Outputs:
     ///     0  Name           (text)                     -&gt; 0  Name           (unchanged)
-    ///     1  Plane          (plane)                    -&gt; 1  Plane          (now in world coordinates: object frame
+    ///     -                                            -&gt; 1  User Frame     (plane, new)
+    ///     1  Plane     (WP) (plane)                    -&gt; 2  Object Frame (OF) (now in world coordinates: object frame
     ///                                                        transformed by the user frame; identical for a world XY user frame)
-    ///     -                                            -&gt; 2  User Frame     (plane, new)
     ///     2  External Axis  (Param_ExternalAxis)       -&gt; 3  External Axis  (unchanged)
     /// </remarks>
     public class DeconstructWorkObjectComponentUpgrader : IGH_UpgradeObject
@@ -44,7 +47,7 @@ namespace RobotComponents.ABB.Gh.Upgraders
         public Guid UpgradeFrom => new Guid("1E29AF75-A85C-465C-AA44-561570CCD0AE");
 
         /// <inheritdoc/>
-        public Guid UpgradeTo => new Guid("fe769cd8-5378-410c-b8ba-f20a45a5d82b");
+        public Guid UpgradeTo => new Guid("b7b15daa-586a-4ee8-a7c8-3157dfe0a6ac");
 
         /// <inheritdoc/>
         public IGH_DocumentObject Upgrade(IGH_DocumentObject target, GH_Document document)
@@ -56,7 +59,7 @@ namespace RobotComponents.ABB.Gh.Upgraders
             UpgradeHelpers.MigrateInputByIndex(oldComponent, 0, newComponent, 0);
 
             UpgradeHelpers.MigrateOutputByIndex(oldComponent, 0, newComponent, 0);
-            UpgradeHelpers.MigrateOutputByIndex(oldComponent, 1, newComponent, 1);
+            UpgradeHelpers.MigrateOutputByIndex(oldComponent, 1, newComponent, 2);
             UpgradeHelpers.MigrateOutputByIndex(oldComponent, 2, newComponent, 3);
 
             if (!GH_UpgradeUtil.SwapComponents(oldComponent, newComponent, false)) { return null; }
