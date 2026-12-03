@@ -3,12 +3,12 @@
 // Project: https://github.com/RobotComponents/RobotComponents
 //
 // Copyright (c) 2018-2020 EDEK Uni Kassel
-// Copyright (c) 2020-2024 Arjen Deetman
+// Copyright (c) 2020-2026 Arjen Deetman
 //
 // Authors:
 //   - Gabriel Rumph (2018-2020)
 //   - Benedikt Wannemacher (2018-2020)
-//   - Arjen Deetman (2019-2024)
+//   - Arjen Deetman (2019-2026)
 //
 // For license details, see the LICENSE file in the project root.
 
@@ -239,6 +239,22 @@ namespace RobotComponents.ABB.Gh.Utils
         }
 
         /// <summary>
+        /// A method to check if a string starts with an underscore.
+        /// </summary>
+        /// <param name="variable"> The string to check for. </param>
+        /// <returns> Returns a boolean that defines if the string starts with an underscore. </returns>
+        public static bool StringStartsWithUnderscore(string variable)
+        {
+            if (variable.Length > 0)
+            {
+                bool startsWithUnderScore = variable.StartsWith("_");
+                return startsWithUnderScore;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// A method to check if a string contains special characters.
         /// </summary>
         /// <param name="variable"> The string to check for. </param>
@@ -280,9 +296,24 @@ namespace RobotComponents.ABB.Gh.Utils
         /// <returns> The new string. </returns>
         public static string ReplaceSpacesAndRemoveNewLines(string text)
         {
-            string result = text.Replace(" ", "_");
-            result = result.Replace("\n", "");
+            return ReplaceSpacesAndRemoveNewLines(text, out _);
+        }
+
+        /// <summary>
+        /// Replaces the spaces with an underscore and removes new lines in a string. 
+        /// Typically used to edit variable names of declarations.
+        /// </summary>
+        /// <param name="text"> The string. </param>
+        /// <param name="isReplaced"> Returns true if the string was modified; otherwise, false. </param>
+        /// <returns> The new string. </returns>
+        public static string ReplaceSpacesAndRemoveNewLines(string text, out bool isReplaced)
+        {
+            isReplaced = text.Contains(" ") || text.Contains("\n") || text.Contains("\r");
+
+            string result = text.Replace("\n", "");
             result = result.Replace("\r", "");
+            result = result.TrimStart(' ');
+            result = result.Replace(" ", "_");
 
             return result;
         }
