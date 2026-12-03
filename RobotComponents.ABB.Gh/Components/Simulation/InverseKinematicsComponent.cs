@@ -213,21 +213,21 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             DA.SetData(0, _inverseKinematics[DA.Iteration].RobotJointPosition);
             DA.SetData(1, _inverseKinematics[DA.Iteration].ExternalJointPosition);
 
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[0].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[0])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[0].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[0]));
                 DA.SetData(ind, _inverseKinematics[DA.Iteration].ConfigurationData);
             }
 
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[1].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[1])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[1].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[1]));
                 DA.SetDataTree(ind, this.GetPosedMeshesDataTree(DA.Iteration));
             }
 
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[2].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[2])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[2].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[2]));
                 DA.SetDataTree(ind, this.GetPosedPlanesDataTree(DA.Iteration));
             }
         }
@@ -343,7 +343,7 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             // Disable default mesh preview
             if (_outputMeshParameter == true)
             {
-                IGH_Param param = Params.Output.Find(x => x.NickName.Equality(_variableOutputParameters[1].NickName));
+                IGH_Param param = Params.Output.Find(x => IsOptionalParameter(x, _variableOutputParameters[1]));
 
                 if (param is IGH_PreviewObject previewObject)
                 {
@@ -379,7 +379,7 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             // Disable default mesh preview
             if (_outputPosedPlanesParameter == true)
             {
-                IGH_Param param = Params.Output.Find(x => x.NickName.Equality(_variableOutputParameters[2].NickName));
+                IGH_Param param = Params.Output.Find(x => IsOptionalParameter(x, _variableOutputParameters[2]));
 
                 if (param is IGH_PreviewObject previewObject)
                 {

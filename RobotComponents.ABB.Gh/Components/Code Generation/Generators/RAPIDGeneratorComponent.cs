@@ -450,19 +450,19 @@ namespace RobotComponents.ABB.Gh.Components.CodeGeneration
             DA.SetDataList(0, _rapidGenerators[DA.Iteration].Module);
 
             // Variable output parameters
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[0].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[0])))
             {
-                int ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[0].NickName));
+                int ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[0]));
                 DA.SetDataList(ind, _rapidGenerators[DA.Iteration].ProgramDeclarationsLoadData);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[1].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[1])))
             {
-                int ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[1].NickName));
+                int ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[1]));
                 DA.SetDataList(ind, _rapidGenerators[DA.Iteration].ProgramDeclarationsToolData);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[2].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[2])))
             {
-                int ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[2].NickName));
+                int ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[2]));
                 DA.SetDataList(ind, _rapidGenerators[DA.Iteration].ProgramDeclarationsWorkObjectData);
             }
         }
@@ -861,16 +861,16 @@ namespace RobotComponents.ABB.Gh.Components.CodeGeneration
 
         /// <summary>
         /// Finds the pManager input index of a variable input parameter (identified by its position
-        /// in <see cref="_variableInputParameters"/>) by its stable NickName, rather than its current
-        /// display Name. Name can be renamed in code, and an older .gh file may still have the
-        /// parameter serialized under whatever Name text was current when it was saved; NickName is
-        /// not affected by that, so lookups stay correct across renames and across old files.
+        /// in <see cref="_variableInputParameters"/>). Matches its short NickName, its full Name (the
+        /// NickName while "Draw Full Names" is on, which a .gh file stores) and its Name, see
+        /// <see cref="GH_RobotComponent.IsOptionalParameter"/>. Matching the short NickName alone
+        /// silently ignored every optional input of a file saved with full names.
         /// </summary>
         /// <param name="arrayIndex"> Index into <see cref="_variableInputParameters"/>. </param>
         /// <returns> The parameter's index in Params.Input, or -1 if not currently added. </returns>
         private int FindVariableInputIndex(int arrayIndex)
         {
-            return Params.Input.FindIndex(x => x.NickName == _variableInputParameters[arrayIndex].NickName);
+            return Params.Input.FindIndex(x => IsOptionalParameter(x, _variableInputParameters[arrayIndex]));
         }
 
         /// <summary>
@@ -881,12 +881,11 @@ namespace RobotComponents.ABB.Gh.Components.CodeGeneration
         {
             // Pick the parameter
             IGH_Param parameter = _variableInputParameters[index];
-            string nickName = _variableInputParameters[index].NickName;
 
             // If the parameter already exist: remove it
-            if (Params.Input.Any(x => x.NickName == nickName))
+            if (Params.Input.Any(x => IsOptionalParameter(x, parameter)))
             {
-                Params.UnregisterInputParameter(Params.Input.First(x => x.NickName == nickName), true);
+                Params.UnregisterInputParameter(Params.Input.First(x => IsOptionalParameter(x, parameter)), true);
             }
 
             // Else remove the variable input parameter
@@ -898,7 +897,7 @@ namespace RobotComponents.ABB.Gh.Components.CodeGeneration
                 // Check if other parameters are already added and correct the insert index
                 for (int i = 0; i < index; i++)
                 {
-                    if (Params.Input.Any(x => x.NickName == _variableInputParameters[i].NickName))
+                    if (Params.Input.Any(x => IsOptionalParameter(x, _variableInputParameters[i])))
                     {
                         insertIndex += 1;
                     }
@@ -924,9 +923,9 @@ namespace RobotComponents.ABB.Gh.Components.CodeGeneration
             string name = _variableOutputParameters[index].NickName;
 
             // If the parameter already exist: remove it
-            if (Params.Output.Any(x => x.NickName.Equality(parameter.NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, parameter)))
             {
-                Params.UnregisterOutputParameter(Params.Output.First(x => x.NickName.Equality(parameter.NickName)), true);
+                Params.UnregisterOutputParameter(Params.Output.First(x => IsOptionalParameter(x, parameter)), true);
             }
 
             // Else remove the variable input parameter
@@ -938,7 +937,7 @@ namespace RobotComponents.ABB.Gh.Components.CodeGeneration
                 // Check if other parameters are already added and correct the insert index
                 for (int i = 0; i < index; i++)
                 {
-                    if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[i].NickName)))
+                    if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[i])))
                     {
                         insertIndex += 1;
                     }

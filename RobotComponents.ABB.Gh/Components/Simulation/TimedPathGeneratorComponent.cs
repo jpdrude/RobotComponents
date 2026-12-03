@@ -259,79 +259,79 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
 
             // Output Parameters
             int ind;
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[0].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[0])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[0].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[0]));
                 DA.SetDataList(ind, _pathGenerators[DA.Iteration].Paths);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[1].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[1])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[1].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[1]));
                 DA.SetData(ind, _pathGenerators[DA.Iteration].Movements[index]);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[2].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[2])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[2].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[2]));
                 DA.SetDataList(ind, _pathGenerators[DA.Iteration].Movements);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[3].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[3])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[3].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[3]));
                 DA.SetData(ind, _pathGenerators[DA.Iteration].Planes[index]);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[4].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[4])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[4].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[4]));
                 DA.SetDataList(ind, _pathGenerators[DA.Iteration].Planes);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[5].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[5])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[5].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[5]));
                 DA.SetData(ind, _pathGenerators[DA.Iteration].RobotJointPositions[index]);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[6].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[6])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[6].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[6]));
                 DA.SetDataList(ind, _pathGenerators[DA.Iteration].RobotJointPositions);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[7].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[7])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[7].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[7]));
                 DA.SetData(ind, _pathGenerators[DA.Iteration].ConfigurationDatas[index]);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[8].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[8])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[8].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[8]));
                 DA.SetDataList(ind, _pathGenerators[DA.Iteration].ConfigurationDatas);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[9].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[9])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[9].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[9]));
                 DA.SetDataList(ind, forwardKinematics.PosedExternalAxisPlanes);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[10].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[10])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[10].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[10]));
                 DA.SetData(ind, _pathGenerators[DA.Iteration].ExternalJointPositions[index]);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[11].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[11])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[11].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[11]));
                 DA.SetDataList(ind, _pathGenerators[DA.Iteration].ExternalJointPositions);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[12].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[12])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[12].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[12]));
                 DA.SetData(ind, _pathGenerators[DA.Iteration].ProgramTime / 60);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[13].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[13])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[13].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[13]));
                 DA.SetDataList(ind, _pathGenerators[DA.Iteration].ErrorText);
             }
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[14].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[14])))
             {
-                ind = Params.Output.FindIndex(x => x.NickName.Equality(_variableOutputParameters[14].NickName));
+                ind = Params.Output.FindIndex(x => IsOptionalParameter(x, _variableOutputParameters[14]));
                 DA.SetDataTree(ind, this.GetPosedMeshesDataTree(DA.Iteration));
             }
         }
@@ -436,7 +436,7 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             RecordUndoEvent("Preview Path");
             _previewPath = !_previewPath;
 
-            IGH_Param param = Params.Output.Find(x => x.NickName.Equality(_variableOutputParameters[0].NickName));
+            IGH_Param param = Params.Output.Find(x => IsOptionalParameter(x, _variableOutputParameters[0]));
 
             if (param is IGH_PreviewObject previewObject)
             {
@@ -546,7 +546,7 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             // Disable default mesh preview
             if (_outputMesh == true)
             {
-                IGH_Param param = Params.Output.Find(x => x.NickName.Equality(_variableOutputParameters[14].NickName));
+                IGH_Param param = Params.Output.Find(x => IsOptionalParameter(x, _variableOutputParameters[14]));
 
                 if (param is IGH_PreviewObject previewObject)
                 {
@@ -615,9 +615,9 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             IGH_Param parameter = _variableOutputParameters[index];
 
             // If the parameter already exists: remove it
-            if (Params.Output.Any(x => x.NickName.Equality(parameter.NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, parameter)))
             {
-                Params.UnregisterOutputParameter(Params.Output.First(x => x.NickName.Equality(parameter.NickName)), true);
+                Params.UnregisterOutputParameter(Params.Output.First(x => IsOptionalParameter(x, parameter)), true);
             }
             else
             {
@@ -627,7 +627,7 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
                 // Check if other parameters are already added and correct the insert index
                 for (int i = 0; i < index; i++)
                 {
-                    if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[i].NickName)))
+                    if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[i])))
                     {
                         insertIndex += 1;
                     }
