@@ -32,7 +32,7 @@ Not published on the wiki site.
 | 21 | ⚪ | README | Installation section contradicts the release notes (Rhino 7 / Package Manager vs. Rhino 8 only / GitHub zip) | fixed (`fix/wiki-issues`) |
 | 22 | 🔴 | Connect Interrupt | Analog interrupt **with** a Signal Value writes `ISignalAI sig, 2.5, int;`, which doesn't load | fixed (`fix/wiki-issues`) |
 | 23 | 🟠 | Simulation | Path Generator / Timed Path Generator cache ignores movement type, speed, zone, …: stale path and program time | fixed (`fix/wiki-issues`) |
-| 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), Rhino 7/9 retest pending |
+| 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), Rhino 7 checked, Rhino 9 test pending |
 
 ---
 
@@ -736,7 +736,11 @@ along the face normal: links with more than 5 % inward-facing area 30 → 0, mos
 (e.g. IRB2600 bases, IRB1100 links 3–5, IRB6650S/6700 link 2, IRB5720 links 2/4). No face counts or
 bounding boxes changed; a few vertices are duplicated where shells touched.
 
-**Still to do:** load-test in Rhino 7 and Rhino 9 (plugin loads, getting-started example RAPID,
+**Rhino 7 test passed (2026-12-03):** robot presets, BinaryFormatter and Goo round trips, GoFa solver (native DLLs loaded from `Libraries\RobotComponents`, same joint values as Rhino 8) and all 17 wiki examples (open, solve, save/reload). The RAPID of all 17 examples is identical in Rhino 7 and Rhino 8.
+
+**Example files:** saved in Rhino 8 (Grasshopper archive 1.0.0008), they open in Rhino 7 with the Grasshopper message *"Archive file written with newer version … might not deserialize correctly"*. All 17 `docs/examples/**/*.gh` were re-saved in Rhino 7 (archive 1.0.0007): object counts unchanged, the message is gone, and Rhino 8 opens them silently with RAPID identical to before.
+
+**Still to do:** load-test in Rhino 9 (plugin loads, getting-started example RAPID,
 internalised data and copy/paste, GoFa tutorial, Eto forms, Virtual Controller connection). Longer
 term, replace the `BinaryFormatter` with explicit `GH_IO` serialization (≈60 Goos, keeping a legacy
 read path for existing files).
