@@ -418,7 +418,8 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
                 _outputPosedPlanesParameter = reader.GetBoolean("Output Posed Planes");
             _closestRobotJointPosition = reader.GetBoolean("Closest Robot Joint Position");
             _previousRobotJointPositions.Clear();
-            _previousRobotJointPositions.AddRange((List<RobotJointPosition>)RobotComponents.Utils.Serialization.ByteArrayToObject(reader.GetByteArray("Previous Robot Joint Positions")));
+            if (RobotComponents.Utils.Serialization.ByteArrayToObject(reader.GetByteArray("Previous Robot Joint Positions")) is List<RobotJointPosition> previous)
+                _previousRobotJointPositions.AddRange(previous);
             return base.Read(reader);
         }
 

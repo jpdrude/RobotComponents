@@ -32,6 +32,7 @@ Not published on the wiki site.
 | 21 | ⚪ | README | Installation section contradicts the release notes (Rhino 7 / Package Manager vs. Rhino 8 only / GitHub zip) | fixed (`fix/wiki-issues`) |
 | 22 | 🔴 | Connect Interrupt | Analog interrupt **with** a Signal Value writes `ISignalAI sig, 2.5, int;`, which doesn't load | fixed (`fix/wiki-issues`) |
 | 23 | 🟠 | Simulation | Path Generator / Timed Path Generator cache ignores movement type, speed, zone, …: stale path and program time | fixed (`fix/wiki-issues`) |
+| 24 | 🔴 | IkGeo / Rhino 7 + 9 | GoFa solver's native DLLs not found under .NET Framework (Rhino 7); BinaryFormatter is opt-in on .NET 10 (Rhino 9) | fixed (`feature/rhino7-rhino9-support`), Rhino test pending |
 
 ---
 
@@ -689,3 +690,35 @@ Position is `[home_rj, …]`, so the values never reached the hash (same for a R
 Configuration Data, and for an Offset Target's base target). The hash now uses the values
 (`ToRAPID(false)`, plus the base target of an Offset Target). Checked in Rhino: installed build keeps
 joint 1 at 0 after changing it to 45; new build follows to 45.
+
+---
+
+## 24 🔴 Rhino 7 and Rhino 9 support: native IkGeo DLLs and the BinaryFormatter
+
+**Found:** 2026-12-03 while checking what it takes to support Rhino 7 and Rhino 9 besides Rhino 8.
+All projects already build for `net48` against RhinoCommon/Grasshopper 7.36, and Grasshopper 1 uses
+the same `%appdata%\Grasshopper\Libraries` folder in Rhino 7, 8 and 9, so one build serves all
+three. McNeel's `Compat.exe --check-net10` (ships with Rhino 9, `System
+etcore\Compat.exe`) passes
+every assembly (RC, ABB PC SDK 25.4, MathNet 5.0) except `RobotComponents.Utils.Serialization`.
+
+- **Rhino 7 (.NET Framework 4.8):** `IkGeoSolver` calls `[DllImport("ikgeoInterface_GoFa.dll")]`.
+  .NET (Rhino 8/9) also searches the calling assembly's folder; .NET Framework only searches the
+  standard Windows locations (Rhino's `System` folder, `PATH`), not `Libraries`, so the GoFa solver
+  would throw `DllNotFoundException`.
+- **Rhino 9 (.NET 10):** every Goo `Write`/`Read` uses the `BinaryFormatter`, which is opt-in since
+  .NET 9 (Compat: *net10-optin*). Rhino 9 ships the compatibility `System.Runtime.Serialization.Formatters`
+  10.0.25 (as Rhino 8 does), so it should work in Rhino itself, but not under Rhino.Inside.
+
+**Fixed (2026-12-03, `feature/rhino7-rhino9-support`):** `IkGeoSolver` loads the four native DLLs by
+full path (`LoadLibraryEx`, dependencies first) from the folder of `RobotComponents.ABB.dll`, falling
+back to `%appdata%\Grasshopper\Libraries`, before the first P/Invoke; a missing DLL now says where it
+was expected. `Serialization` no longer throws when the runtime lacks the `BinaryFormatter`: it writes
+an empty array / reads null and prints one message on the Rhino command line, so a file still opens
+(internalised RC data is then empty). The live Inverse Kinematics component tolerates the null.
+Install text (release `INSTALL.md`, Getting started) says Rhino 7, 8 and 9.
+
+**Still to do:** load-test in Rhino 7 and Rhino 9 (plugin loads, getting-started example RAPID,
+internalised data and copy/paste, GoFa tutorial, Eto forms, Virtual Controller connection). Longer
+term, replace the `BinaryFormatter` with explicit `GH_IO` serialization (≈60 Goos, keeping a legacy
+read path for existing files).
