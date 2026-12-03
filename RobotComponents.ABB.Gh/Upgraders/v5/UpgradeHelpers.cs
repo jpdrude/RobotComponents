@@ -77,6 +77,21 @@ namespace RobotComponents.ABB.Gh.Upgraders
         }
 
         /// <summary>
+        /// Migrates wires going out of the old output param named <paramref name="oldName"/> onto
+        /// the new output param named <paramref name="newName"/>, if both are currently registered.
+        /// Used for components whose optional outputs are switched on from the right-click menu,
+        /// where the live index of an output depends on which other outputs are shown.
+        /// </summary>
+        internal static void MigrateOutputByName(IGH_Component oldComponent, string oldName, IGH_Component newComponent, string newName)
+        {
+            IGH_Param oldParam = oldComponent.Params.Output.FirstOrDefault(p => p.Name == oldName);
+            IGH_Param newParam = newComponent.Params.Output.FirstOrDefault(p => p.Name == newName);
+            if (oldParam == null || newParam == null) return;
+
+            GH_UpgradeUtil.MigrateRecipients(oldParam, newParam);
+        }
+
+        /// <summary>
         /// Puts newComponent into every GH_Group in the document that oldComponent was a member
         /// of, replacing oldComponent's membership. Call this after
         /// GH_UpgradeUtil.SwapComponents(oldComponent, newComponent, ...) has succeeded.

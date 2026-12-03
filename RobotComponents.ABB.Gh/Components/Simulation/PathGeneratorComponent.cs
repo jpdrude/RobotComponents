@@ -739,6 +739,55 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             Params.OnParametersChanged();
             ExpireSolution(true);
         }
+
+        /// <summary>
+        /// Puts a freshly constructed instance (not yet in a document) into the same output and
+        /// preview state as an instance that is being upgraded, so the upgrader can migrate wires
+        /// onto the optional outputs. Registers the outputs without expiring the solution.
+        /// </summary>
+        /// <param name="outputNames"> The names of the outputs registered on the old instance. </param>
+        /// <param name="previewPath"> The old instance's "Preview Path" setting. </param>
+        /// <param name="previewMesh"> The old instance's "Preview Posed Meshes" setting. </param>
+        internal void ConfigureForUpgrade(ICollection<string> outputNames, bool previewPath, bool previewMesh)
+        {
+            _previewPath = previewPath;
+            _previewMesh = previewMesh;
+
+            // Index 0 (Path) is always registered by RegisterOutputParams.
+            for (int i = 1; i < _variableOutputParameters.Length; i++)
+            {
+                if (!outputNames.Contains(_variableOutputParameters[i].Name)) { continue; }
+
+                int insertIndex = 0;
+                for (int j = 0; j < i; j++)
+                {
+                    if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[j])))
+                    {
+                        insertIndex += 1;
+                    }
+                }
+
+                Params.RegisterOutputParam(_variableOutputParameters[i], insertIndex);
+            }
+
+            _outputMovement = outputNames.Contains(_variableOutputParameters[1].Name);
+            _outputMovements = outputNames.Contains(_variableOutputParameters[2].Name);
+            _outputRobotEndPlane = outputNames.Contains(_variableOutputParameters[3].Name);
+            _outputRobotEndPlanes = outputNames.Contains(_variableOutputParameters[4].Name);
+            _outputRobotJointPosition = outputNames.Contains(_variableOutputParameters[5].Name);
+            _outputRobotJointPositions = outputNames.Contains(_variableOutputParameters[6].Name);
+            _outputConfigurationData = outputNames.Contains(_variableOutputParameters[7].Name);
+            _outputConfigurationDatas = outputNames.Contains(_variableOutputParameters[8].Name);
+            _outputExternalAxisPlanes = outputNames.Contains(_variableOutputParameters[9].Name);
+            _outputExternalJointPosition = outputNames.Contains(_variableOutputParameters[10].Name);
+            _outputExternalJointPositions = outputNames.Contains(_variableOutputParameters[11].Name);
+            _outputProgramTime = outputNames.Contains(_variableOutputParameters[12].Name);
+            _outputErrorMessages = outputNames.Contains(_variableOutputParameters[13].Name);
+            _outputMesh = outputNames.Contains(_variableOutputParameters[14].Name);
+
+            Params.OnParametersChanged();
+            UpdatePathPreview();
+        }
         #endregion
 
         #region variable input parameters
