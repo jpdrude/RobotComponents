@@ -14,6 +14,21 @@ Fork of [RobotComponents/RobotComponents](https://github.com/RobotComponents/Rob
 - `origin` → `jpdrude/RobotComponents` (working fork)
 - `upstream` → `RobotComponents/RobotComponents` (upstream)
 
+## `RobotComponentsEDEK.gha` is legitimate — don't flag it
+
+`RobotComponentsEDEK.gha` holds the robot and track presets for the EDEK (Uni Kassel) cell setup.
+It is a separate plugin built from
+[EDEK-UniKassel/RobotComponents-EDEK-Presets](https://github.com/EDEK-UniKassel/RobotComponents-EDEK-Presets),
+not a stale build of Robot Components. The prebuilt file lives in `DLLs/`, `release.yml` attaches it
+to every release, and it sits next to the main plugin in the user's Grasshopper Libraries folder
+(`%APPDATA%\Grasshopper\Libraries\RobotComponents`). Its older timestamp and unchanged size are
+expected.
+
+Building the solution does **not** copy anything into that Libraries folder. To test a build in
+Rhino, copy `RobotComponents.dll`, `RobotComponents.ABB.dll`, `RobotComponents.ABB.Controllers.dll`,
+`RobotComponents.ABB.Gh.Goos.dll`, `RobotComponents.ABB.Presets.dll` and `RobotComponents.ABB.Gh.gha`
+from `RobotComponents.ABB.Gh/bin/Release/net48/` there while Rhino is closed.
+
 ## Keep the learning wiki in sync — REQUIRED for every component change
 
 The learning wiki lives in `docs/` (MkDocs Material; config `mkdocs.yml`, build hook
