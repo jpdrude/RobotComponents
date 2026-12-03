@@ -44,6 +44,8 @@ Robot Components is a plugin for intuitive robot programming for ABB robots insi
 
 ## Getting Started
 ### Installation
+Works with **Rhino 7, 8 and 9** (Windows, Grasshopper 1). One installation serves all three, because Grasshopper uses the same Libraries folder for every Rhino version.
+
 Download the latest version from the [releases page](https://github.com/jpdrude/RobotComponents/releases). Each release comes with its own installation instructions (supported Rhino version, where to copy the files, unblocking). The Rhino **Package Manager** installs the *original* Robot Components, not this modified version. You can also install the [original version](https://github.com/RobotComponents/RobotComponents) by Arjen Deetman via the Rhino Package Manager. Step-by-step instructions are also in the [learning wiki](https://jpdrude.github.io/RobotComponents/getting-started/).
 
 ### Example files and documentation
