@@ -64,6 +64,10 @@ When a component's inputs or outputs change between versions, older `.gh` files 
 hidden version so they still open. To switch to the current one, use Grasshopper's
 *Solution → Upgrade Components*. It replaces the old instances and reconnects the wires.
 
+Files saved with the official Robot Components 4.2.0 open too: their [[Path Generator]] uses a
+component ID that 4.2.0 introduced. It loads as a hidden copy of this version's Path Generator
+and works as it is; *Upgrade Components* swaps it for the current one.
+
 ## See also
 
 [B0 RAPID primer](b0-rapid-primer.md) · [B8 Tutorials](b8-tutorials/index.md)
