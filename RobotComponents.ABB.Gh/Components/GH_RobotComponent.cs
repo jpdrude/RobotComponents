@@ -107,7 +107,12 @@ namespace RobotComponents.ABB.Gh.Components
                 return true;
             }
 
+            // Null while a derived constructor is still running: GH_Component's constructor calls
+            // RegisterInputParams before the derived constructor body fills its defaults list (the
+            // RAPID Generator adds its Update input there). No optional parameter is on the
+            // component yet at that point, so there is nothing more to match.
             IReadOnlyList<(string Name, string NickName)> defaults = OptionalParameterDefaults;
+            if (defaults == null) { return false; }
 
             for (int i = 0; i < defaults.Count; i++)
             {
