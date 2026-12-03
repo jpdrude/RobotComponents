@@ -1223,17 +1223,11 @@ namespace RobotComponents.ABB.Controllers
                 Log(status);
                 return false;
             }
-            try
-            {
-                _controller.FileSystem.PutDirectory(_localDirectory, _remoteDirectory, true);
+            bool isPut = PutDirectoryOnController(_localDirectory, _remoteDirectory, out status);
+            Log(status);
 
-                status = "Put the local temporary directory to the filesytem of the controller.";
-                Log(status);
-            }
-            catch
+            if (!isPut)
             {
-                status = $"Could not put the local temporary directory to the filesystem of the controller.";
-                Log(status);
                 return false;
             }
             #endregion
@@ -1498,17 +1492,11 @@ namespace RobotComponents.ABB.Controllers
                 Log(status);
                 return false;
             }
-            try
-            {
-                _controller.FileSystem.PutDirectory(_localAdditionalDirectory, _remoteAdditionalDirectory, true);
+            bool isPut = PutDirectoryOnController(_localAdditionalDirectory, _remoteAdditionalDirectory, out status);
+            Log(status);
 
-                status = "Put the local temporary directory to the filesytem of the controller.";
-                Log(status);
-            }
-            catch
+            if (!isPut)
             {
-                status = $"Could not put the local temporary directory to the filesystem of the controller.";
-                Log(status);
                 return false;
             }
             #endregion
@@ -1759,17 +1747,11 @@ namespace RobotComponents.ABB.Controllers
                 Log(status);
                 return false;
             }
-            try
-            {
-                _controller.FileSystem.PutDirectory(_localDirectory, _remoteDirectory, true);
+            bool isPut = PutDirectoryOnController(_localDirectory, _remoteDirectory, out status);
+            Log(status);
 
-                status = "Put the local temporary directory to the filesytem of the controller.";
-                Log(status);
-            }
-            catch
+            if (!isPut)
             {
-                status = $"Could not put the local temporary directory to the filesystem of the controller.";
-                Log(status);
                 return false;
             }
             #endregion
@@ -2184,6 +2166,145 @@ namespace RobotComponents.ABB.Controllers
             }
 
             return _controller.Rapid.GetRapidData(task, module, variable).StringValue;
+        }
+        #endregion
+
+        #region file transfer
+        /// <summary>
+        /// Puts a local directory on the file system of the controller (relative to its HOME directory),
+        /// overwriting existing files.
+        /// </summary>
+        /// <remarks>
+        /// For a virtual controller on this PC, the ABB PC SDK does not transfer the files but writes them
+        /// into the controller's HOME folder itself (RobFileTransferLocalVC). Under .NET Framework 4.8
+        /// (Rhino 7) that fails inside the SDK with "Illegal characters in path" and nothing is written;
+        /// .NET 8 and later (Rhino 8 and 9) do not run that path check. In that case the files are copied
+        /// into the HOME folder directly, which is a local folder for such a controller
+        /// (FileSystem.RemoteDirectory). Real controllers use the network transfer.
+        /// </remarks>
+        /// <param name="localDirectory"> The local directory to put on the controller. </param>
+        /// <param name="remoteDirectory"> The target directory, relative to the controller's HOME directory. </param>
+        /// <param name="status"> The status message. </param>
+        /// <returns> True on success, false otherwise. </returns>
+        private bool PutDirectoryOnController(string localDirectory, string remoteDirectory, out string status)
+        {
+            try
+            {
+                _controller.FileSystem.PutDirectory(localDirectory, remoteDirectory, true);
+                status = "Put the local temporary directory to the filesystem of the controller.";
+                return true;
+            }
+            catch (Exception e) when (_controller.IsVirtual && ContainsArgumentException(e) && TryGetLocalHomeDirectory(out string home))
+            {
+                try
+                {
+                    string target = Path.GetFullPath(Path.Combine(home, remoteDirectory));
+
+                    if (!HelperMethods.IsPathWithinDirectory(home, target))
+                    {
+                        status = "Could not put the local temporary directory to the filesystem of the controller: The resolved path escapes the HOME directory of the controller.";
+                        return false;
+                    }
+
+                    CopyDirectory(localDirectory, target);
+                    status = "Put the local temporary directory to the filesystem of the virtual controller (copied into its HOME folder directly).";
+                    return true;
+                }
+                catch (Exception copyException)
+                {
+                    status = $"Could not put the local temporary directory to the filesystem of the controller: {InnermostMessage(e)} Copying it into the HOME folder of the virtual controller failed too: {copyException.Message}";
+                    return false;
+                }
+            }
+            catch (Exception e)
+            {
+                status = $"Could not put the local temporary directory to the filesystem of the controller: {InnermostMessage(e)}";
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Gets the HOME directory of a virtual controller running on this PC as a local folder.
+        /// </summary>
+        /// <param name="home"> The full local path of the HOME directory. </param>
+        /// <returns> True if the HOME directory is a local folder that exists, false otherwise. </returns>
+        private bool TryGetLocalHomeDirectory(out string home)
+        {
+            home = null;
+
+            try
+            {
+                string remote = _controller.FileSystem.RemoteDirectory;
+
+                if (string.IsNullOrEmpty(remote) || !Path.IsPathRooted(remote))
+                {
+                    return false;
+                }
+
+                home = Path.GetFullPath(remote);
+                return Directory.Exists(home);
+            }
+            catch
+            {
+                home = null;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Copies a directory with its files and subdirectories, overwriting existing files.
+        /// </summary>
+        /// <param name="source"> The source directory. </param>
+        /// <param name="target"> The target directory. </param>
+        private static void CopyDirectory(string source, string target)
+        {
+            Directory.CreateDirectory(target);
+
+            foreach (string file in Directory.GetFiles(source))
+            {
+                File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+            }
+
+            foreach (string directory in Directory.GetDirectories(source))
+            {
+                CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
+            }
+        }
+
+        /// <summary>
+        /// Returns true if the exception or one of its inner exceptions is an ArgumentException.
+        /// </summary>
+        /// <param name="e"> The exception. </param>
+        /// <returns> True if an ArgumentException is in the chain, false otherwise. </returns>
+        private static bool ContainsArgumentException(Exception e)
+        {
+            for (Exception ex = e; ex != null; ex = ex.InnerException)
+            {
+                if (ex is ArgumentException)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Returns the message of the innermost exception. The PC SDK wraps the actual reason in
+        /// exceptions without a meaningful message.
+        /// </summary>
+        /// <param name="e"> The exception. </param>
+        /// <returns> The innermost message. </returns>
+        private static string InnermostMessage(Exception e)
+        {
+            Exception ex = e;
+
+            while (ex.InnerException != null)
+            {
+                ex = ex.InnerException;
+            }
+
+            return ex.Message;
         }
         #endregion
 
