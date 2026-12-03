@@ -4,7 +4,9 @@
 
 - **`main`** is the default branch. All pull requests target `main`.
 - `ikgeo` is a legacy integration branch and is **not** the default merge target.
-- `CodingFeatures` is the active development branch; PRs from it go to `main`.
+- Development happens on short-lived `feature/...` or `fix/...` branches that Claude Code creates
+  from `main`; each goes to `main` through a PR and is deleted after merging. (The former
+  long-lived `CodingFeatures` branch no longer exists.)
 
 ## Repository
 
