@@ -34,6 +34,7 @@ Not published on the wiki site.
 | 23 | 🟠 | Simulation | Path Generator / Timed Path Generator cache ignores movement type, speed, zone, …: stale path and program time | fixed (`fix/wiki-issues`) |
 | 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), checked in Rhino 7, 8 and 9 |
 | 25 | 🔴 | RAPID Generator / Path Generator / IK / FK | Optional inputs/outputs silently ignored when a file was saved with the other *Draw Full Names* setting (e.g. Additional Routines → no `PROC` written) | fixed (`fix/full-names-param-lookup`), checked in Rhino 8 |
+| 26 | 🟠 | Controller / Rhino 7 | Upload to a virtual controller fails in Rhino 7: "Could not put the local temporary directory to the filesystem of the controller." | fixed (`fix/rhino7-vc-upload`), checked in Rhino 7 |
 
 ---
 
@@ -741,7 +742,7 @@ bounding boxes changed; a few vertices are duplicated where shells touched.
 
 **Example files:** saved in Rhino 8 (Grasshopper archive 1.0.0008), they open in Rhino 7 with the Grasshopper message *"Archive file written with newer version … might not deserialize correctly"*. All 17 `docs/examples/**/*.gh` were re-saved in Rhino 7 (archive 1.0.0007): object counts unchanged, the message is gone, and Rhino 8 opens them silently with RAPID identical to before.
 
-**Rhino 9 test passed (2026-12-03, Rhino 9.1, .NET 10.0.13):** same checks as Rhino 7, all pass. The BinaryFormatter round trip works (Rhino 9 enables it), the GoFa solver loads its native DLLs, and the RAPID of all 17 examples is identical to Rhino 8. The ABB PC SDK 25.4 (a .NET Framework 4.8 assembly) works under .NET 10: with Robot Components' `Controller`, scan, log on, `Initiliaze`, task list (`T_ROB1`), joint positions of `ROB_1` and log off all work against the IRB 1200 Virtual Controller (RobotWare 6.10). The robot picker dialog (Eto) was checked by hand in Rhino 7, 8 and 9 and works. Uploading a module to a controller was checked by hand by the user (2026-12-03): works in Rhino 8 and 9; in Rhino 7 it failed for a virtual controller (issue 26).
+**Rhino 9 test passed (2026-12-03, Rhino 9.1, .NET 10.0.13):** same checks as Rhino 7, all pass. The BinaryFormatter round trip works (Rhino 9 enables it), the GoFa solver loads its native DLLs, and the RAPID of all 17 examples is identical to Rhino 8. The ABB PC SDK 25.4 (a .NET Framework 4.8 assembly) works under .NET 10: with Robot Components' `Controller`, scan, log on, `Initiliaze`, task list (`T_ROB1`), joint positions of `ROB_1` and log off all work against the IRB 1200 Virtual Controller (RobotWare 6.10). The robot picker dialog (Eto) was checked by hand in Rhino 7, 8 and 9 and works. Uploading a module to a controller was checked by hand by the user (2026-12-03): works in Rhino 8 and 9; in Rhino 7 it failed for a virtual controller (issue 26, fixed).
 
 **Follow-up:** replace the `BinaryFormatter` (Rhino 9 enables it today, Rhino.Inside does not). The 51 `ISerializable` domain classes can be driven by a small own formatter in `Utils/Serialization.cs` (their `GetObjectData` / serialization constructors, a format marker per blob, legacy `BinaryFormatter` read path for existing files), without touching the ≈60 Goos.
 
@@ -769,3 +770,26 @@ all 93 NickName comparisons in the five components use it. No parameter shape or
 Obsolete snapshot, no `io.json` change).
 
 **Checked (2026-12-03):** by the user in Rhino 8 (incl. upload to a controller), and by script: the five components construct; all 17 examples give identical RAPID with full and short names; against the v1.6.1 baseline, exactly current-z-func, part-sensor-interrupt, routine-library and visit-routine changed, each gaining its missing routine, matching its wiki page.
+
+---
+
+## 26 🟠 Rhino 7: upload to a virtual controller fails
+
+**Found:** 2026-12-03 by the user: Upload/Load Module in Rhino 7 against a virtual controller (IRB 1200,
+RobotWare 6.16, RobotStudio on the same PC) stops with "Could not put the local temporary directory to
+the filesystem of the controller." Rhino 8 and 9 upload fine.
+
+**Cause:** for a virtual controller on this PC the ABB PC SDK does not transfer files but writes them
+into the controller's HOME folder itself (`RobFileTransferLocalVC.CopyLocalDirectory`,
+`File.WriteAllBytes`). Under .NET Framework 4.8 (Rhino 7) the path it builds fails
+`FileIOPermission.EmulateFileIOPermissionChecks` with "Illegal characters in path"; .NET 8+ runs no
+such check. Nothing reaches the controller, `PutFile` fails the same way, so this is inside the SDK.
+Robot Components' catch dropped the exception, so the message gave no reason. Real controllers use the
+network transfer and are not expected to be affected (not tested in Rhino 7).
+
+**Fixed (`fix/rhino7-vc-upload`):** `Controller.PutDirectoryOnController` wraps the three
+`PutDirectory` calls (Upload Module, Upload Additional Modules, Upload to tasks). On a virtual
+controller whose HOME folder (`FileSystem.RemoteDirectory`) is a local folder, an `ArgumentException`
+from the SDK falls back to copying the files into that folder directly; the module then loads from
+there as usual. Every upload error now includes the innermost exception message. Checked by the
+user in Rhino 7 (2026-12-03): upload to the virtual controller works.
