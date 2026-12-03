@@ -25,6 +25,14 @@ itself (`tool0`).
 Wire the tool into [[Robot Preset]] (*Robot Tool*). The [[RAPID Generator]] writes it as
 `tooldata` with right-click → *Add Tool Data*, and every Move then uses it.
 
+Right-click → *Suppress Tooldata Declaration* leaves this tool's `tooldata` declaration out of
+the generated module, while every Move still refers to the tool by name. Use it when the tool
+is already declared on the controller, for example in a system module with the calibrated
+TCP. The component then shows `NOT DECLARED` underneath. The setting belongs to the tool, so it
+carries through [[Robot Preset]] and [[Override Robot Tool]]. Unlike turning off *Add Tool
+Data* on the [[RAPID Generator]], it affects only this tool. The tool's [[Load Data]] is
+still declared if it has a name.
+
 ## In RAPID
 
 ```
@@ -36,6 +44,11 @@ MoveL p_0, v100, fine, pen\WObj:=table;
 of gravity, …). ABB's reference: [RAPID Instructions, Functions and Data types][abb-ifd] ([[abb:tooldata]]).
 
 Full example: [[Work Object]] (a pen drawing on a rotated table).
+
+!!! tip "Tool declared on the controller"
+    With *Suppress Tooldata Declaration* on, the name must match the controller's `tooldata`
+    exactly. If no loaded module declares it, the controller rejects the program because the
+    reference is unknown.
 
 !!! warning "Measure real tools"
     A TCP that's off by a few millimetres moves every point. On the real robot, measure the

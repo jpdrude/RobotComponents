@@ -15,7 +15,9 @@
 // System Libs
 using System;
 using System.Collections.Generic;
+using System.Windows.Forms;
 // Grasshopper Libs
+using GH_IO.Serialization;
 using Grasshopper.Kernel;
 using Grasshopper.Kernel.Data;
 // Rhino Libs
@@ -40,6 +42,7 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
         private ObjectManager _objectManager;
         private string _lastName = "";
         private bool _isUnique = true;
+        private bool _suppressDeclaration = false;
         #endregion
 
         /// <summary>
@@ -100,7 +103,10 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
             name = HelperMethods.ReplaceSpacesAndRemoveNewLines(name);
 
             // Create the Robot Tool
-            RobotTool robotTool = new RobotTool(name, meshes, attachmentPlane, toolPlane, loadData);
+            RobotTool robotTool = new RobotTool(name, meshes, attachmentPlane, toolPlane, loadData)
+            {
+                SuppressDeclaration = _suppressDeclaration
+            };
 
             // Outputs
             DA.SetData(0, robotTool);
@@ -188,6 +194,71 @@ namespace RobotComponents.ABB.Gh.Components.Definitions
         public override Guid ComponentGuid
         {
             get { return new Guid("69F6DF47-A0E2-45EC-BC24-38460DFE11C6"); }
+        }
+        #endregion
+
+        #region menu items
+        /// <summary>
+        /// Adds the additional items to the context menu of the component. 
+        /// </summary>
+        /// <param name="menu"> The context menu of the component. </param>
+        protected override void AppendAdditionalComponentMenuItems(ToolStripDropDown menu)
+        {
+            Menu_AppendSeparator(menu);
+            ToolStripMenuItem item = Menu_AppendItem(menu, "Suppress Tooldata Declaration", MenuItemClickSuppressDeclaration, true, _suppressDeclaration);
+            item.ToolTipText = "Do not declare the tooldata in the generated RAPID module. " +
+                "Use this if the tooldata is already declared on the controller, e.g. in a system module.";
+            base.AppendAdditionalComponentMenuItems(menu);
+        }
+
+        /// <summary>
+        /// Handles the event when the custom menu item "Suppress Tooldata Declaration" is clicked. 
+        /// </summary>
+        /// <param name="sender"> The object that raises the event. </param>
+        /// <param name="e"> The event data. </param>
+        private void MenuItemClickSuppressDeclaration(object sender, EventArgs e)
+        {
+            RecordUndoEvent("Suppress Tooldata Declaration");
+            _suppressDeclaration = !_suppressDeclaration;
+            UpdateMessage();
+            ExpireSolution(true);
+        }
+
+        /// <summary>
+        /// Shows a message below the component when the tooldata declaration is suppressed.
+        /// </summary>
+        private void UpdateMessage()
+        {
+            Message = _suppressDeclaration ? "NOT DECLARED" : null;
+        }
+        #endregion
+
+        #region serialization
+        /// <summary>
+        /// Add our own fields. Needed for (de)serialization of the component.
+        /// </summary>
+        /// <param name="writer"> Provides access to a subset of GH_Chunk methods used for writing archives. </param>
+        /// <returns> True on success, false on failure. </returns>
+        public override bool Write(GH_IWriter writer)
+        {
+            writer.SetBoolean("Suppress Declaration", _suppressDeclaration);
+            return base.Write(writer);
+        }
+
+        /// <summary>
+        /// Read our own fields. Needed for (de)serialization of the component.
+        /// </summary>
+        /// <param name="reader"> Provides access to a subset of GH_Chunk methods used for reading archives. </param>
+        /// <returns> True on success, false on failure. </returns>
+        public override bool Read(GH_IReader reader)
+        {
+            if (reader.ItemExists("Suppress Declaration"))
+            {
+                _suppressDeclaration = reader.GetBoolean("Suppress Declaration");
+            }
+
+            UpdateMessage();
+            return base.Read(reader);
         }
         #endregion
 

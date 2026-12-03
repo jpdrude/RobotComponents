@@ -46,6 +46,7 @@ namespace RobotComponents.ABB.Definitions
         private Point3d _position;
         private Quaternion _orientation;
         private LoadData _loadData;
+        private bool _suppressDeclaration = false;
         #endregion
 
         #region (de)serialization
@@ -65,6 +66,10 @@ namespace RobotComponents.ABB.Definitions
             _toolPlane = (Plane)info.GetValue("Tool Plane", typeof(Plane));
             _robotHold = (bool)info.GetValue("Robot Hold", typeof(bool));
             _loadData = (LoadData)info.GetValue("Load Data", typeof(LoadData));
+
+            // Added in a later version: older serialized tools do not contain this entry.
+            try { _suppressDeclaration = info.GetBoolean("Suppress Declaration"); }
+            catch (SerializationException) { _suppressDeclaration = false; }
 
             Initialize();
         }
@@ -86,6 +91,7 @@ namespace RobotComponents.ABB.Definitions
             info.AddValue("Tool Plane", _toolPlane, typeof(Plane));
             info.AddValue("Robot Hold", _robotHold, typeof(bool));
             info.AddValue("Load Data", _loadData, typeof(LoadData));
+            info.AddValue("Suppress Declaration", _suppressDeclaration, typeof(bool));
         }
         #endregion
 
@@ -219,6 +225,7 @@ namespace RobotComponents.ABB.Definitions
             _toolPlane = new Plane(robotTool.ToolPlane);
             _robotHold = robotTool.RobotHold;
             _loadData = robotTool.LoadData.Duplicate();
+            _suppressDeclaration = robotTool.SuppressDeclaration;
             
             if (duplicateMesh == true) { _mesh = robotTool.Mesh.DuplicateMesh(); }
             else { _mesh = new Mesh(); }
@@ -512,7 +519,12 @@ namespace RobotComponents.ABB.Definitions
                 if (!RAPIDGenerator.RobotTools.ContainsKey(_name))
                 {
                     RAPIDGenerator.RobotTools.Add(_name, this);
-                    RAPIDGenerator.ProgramDeclarationsToolData.Add("    " + ToRAPIDDeclaration(RAPIDGenerator.Robot));
+
+                    // Skip the declaration if the tooldata is already declared on the controller (e.g. in a system module)
+                    if (!_suppressDeclaration)
+                    {
+                        RAPIDGenerator.ProgramDeclarationsToolData.Add("    " + ToRAPIDDeclaration(RAPIDGenerator.Robot));
+                    }
                 }
             }
         }
@@ -680,6 +692,19 @@ namespace RobotComponents.ABB.Definitions
         {
             get { return _loadData; }
             set { _loadData = value; }
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the RAPID Generator should skip the tooldata declaration of this tool.
+        /// </summary>
+        /// <remarks>
+        /// Use true if the tooldata is already declared on the controller, e.g. in a system module. 
+        /// The tool is then only referenced by name in the generated RAPID code.
+        /// </remarks>
+        public bool SuppressDeclaration
+        {
+            get { return _suppressDeclaration; }
+            set { _suppressDeclaration = value; }
         }
         #endregion
     }

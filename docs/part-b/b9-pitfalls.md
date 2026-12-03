@@ -29,6 +29,7 @@ The controller rejects the module, usually with load error 40322 and a line numb
 | A list of values on a [[Routine Argument]] declares the routine twice. | Leave *Value* empty; make the calls with [[Routine Call]]. | [[Routine]] |
 | A direct call to a routine in a module that [[Load Module]] only loads later. | Give the [[Routine Call]] the *Module Name*: the call is then late-bound. | [[Routine Call]] |
 | A tool switched with [[Override Robot Tool]] that isn't declared anywhere. | Declare the tool on the controller (system module) or in the module. | [[Override Robot Tool]] |
+| A tool that's already declared on the controller (system module) is declared again in the generated module. | Right-click the [[Robot Tool]] → *Suppress Tooldata Declaration*, so only the controller's declaration is used. | [[Robot Tool]] |
 | Signal names the controller doesn't know. | Copy the exact names from the controller's I/O configuration. | [Set outputs](../part-a/a4-io-and-timing/set-outputs.md) |
 | Names that aren't valid RAPID identifiers. | Letters, digits and `_`, starting with a letter, at most 32 characters, no RAPID keywords. | [Primer](b0-rapid-primer.md) |
 | The same name used twice (two targets both called `p`). | [[Check Variable Names]] (on by default) warns *"The variable name … is already in use"*. | [[Check Variable Names]] |
