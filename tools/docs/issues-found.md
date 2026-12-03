@@ -32,7 +32,7 @@ Not published on the wiki site.
 | 21 | ⚪ | README | Installation section contradicts the release notes (Rhino 7 / Package Manager vs. Rhino 8 only / GitHub zip) | fixed (`fix/wiki-issues`) |
 | 22 | 🔴 | Connect Interrupt | Analog interrupt **with** a Signal Value writes `ISignalAI sig, 2.5, int;`, which doesn't load | fixed (`fix/wiki-issues`) |
 | 23 | 🟠 | Simulation | Path Generator / Timed Path Generator cache ignores movement type, speed, zone, …: stale path and program time | fixed (`fix/wiki-issues`) |
-| 24 | 🔴 | IkGeo / Rhino 7 + 9 | GoFa solver's native DLLs not found under .NET Framework (Rhino 7); BinaryFormatter is opt-in on .NET 10 (Rhino 9) | fixed (`feature/rhino7-rhino9-support`), Rhino test pending |
+| 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), Rhino 7/9 retest pending |
 
 ---
 
@@ -693,7 +693,7 @@ joint 1 at 0 after changing it to 45; new build follows to 45.
 
 ---
 
-## 24 🔴 Rhino 7 and Rhino 9 support: native IkGeo DLLs and the BinaryFormatter
+## 24 🔴 Rhino 7 and Rhino 9 support: preset meshes, native IkGeo DLLs and the BinaryFormatter
 
 **Found:** 2026-12-03 while checking what it takes to support Rhino 7 and Rhino 9 besides Rhino 8.
 All projects already build for `net48` against RhinoCommon/Grasshopper 7.36, and Grasshopper 1 uses
@@ -717,6 +717,24 @@ was expected. `Serialization` no longer throws when the runtime lacks the `Binar
 an empty array / reads null and prints one message on the Rhino command line, so a file still opens
 (internalised RC data is then empty). The live Inverse Kinematics component tolerates the null.
 Install text (release `INSTALL.md`, Getting started) says Rhino 7, 8 and 9.
+
+**Found in the Rhino 7 test (2026-12-03):** no robot preset loads in Rhino 7 (*"Unable to read
+CommonObject from base64 encoded string"*), so every definition with a robot fails. All 420 preset
+meshes in `RobotComponents.ABB.Presets/Resources` were written by `Preperation` with
+`mesh.ToJSON(null)` in Rhino 8 (commit `d1bd11bd`), i.e. as 3dm archive version 80, which Rhino 7
+can't read. Upstream has the same files. This, not the native DLLs, was the real "Rhino 8 only".
+
+**Fixed:** `Preperation` now writes `ToJSON(new SerializationOptions { RhinoVersion = 7 })`, and all
+420 resources were rewritten as archive version 70 (in Rhino 8; read-back checked: same vertex/face
+counts and bounding boxes). Rhino 8 and 9 read version 70.
+
+**Mesh orientation (same commit):** several preset links were partly inside out (the CAD exports
+consist of many shells with mixed orientation). Each link was split into its disjoint shells, each
+shell unified (`UnifyNormals`) and turned outward (closed: `SolidOrientation`, otherwise the sign of
+the signed volume), then rejoined. Checked per sampled face with a ray-parity inside test, stepping
+along the face normal: links with more than 5 % inward-facing area 30 → 0, mostly inward 21 → 0
+(e.g. IRB2600 bases, IRB1100 links 3–5, IRB6650S/6700 link 2, IRB5720 links 2/4). No face counts or
+bounding boxes changed; a few vertices are duplicated where shells touched.
 
 **Still to do:** load-test in Rhino 7 and Rhino 9 (plugin loads, getting-started example RAPID,
 internalised data and copy/paste, GoFa tutorial, Eto forms, Virtual Controller connection). Longer
