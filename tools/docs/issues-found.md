@@ -32,7 +32,7 @@ Not published on the wiki site.
 | 21 | ⚪ | README | Installation section contradicts the release notes (Rhino 7 / Package Manager vs. Rhino 8 only / GitHub zip) | fixed (`fix/wiki-issues`) |
 | 22 | 🔴 | Connect Interrupt | Analog interrupt **with** a Signal Value writes `ISignalAI sig, 2.5, int;`, which doesn't load | fixed (`fix/wiki-issues`) |
 | 23 | 🟠 | Simulation | Path Generator / Timed Path Generator cache ignores movement type, speed, zone, …: stale path and program time | fixed (`fix/wiki-issues`) |
-| 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), Rhino 7 checked, Rhino 9 test pending |
+| 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), checked in Rhino 7, 8 and 9 |
 
 ---
 
@@ -740,7 +740,6 @@ bounding boxes changed; a few vertices are duplicated where shells touched.
 
 **Example files:** saved in Rhino 8 (Grasshopper archive 1.0.0008), they open in Rhino 7 with the Grasshopper message *"Archive file written with newer version … might not deserialize correctly"*. All 17 `docs/examples/**/*.gh` were re-saved in Rhino 7 (archive 1.0.0007): object counts unchanged, the message is gone, and Rhino 8 opens them silently with RAPID identical to before.
 
-**Still to do:** load-test in Rhino 9 (plugin loads, getting-started example RAPID,
-internalised data and copy/paste, GoFa tutorial, Eto forms, Virtual Controller connection). Longer
-term, replace the `BinaryFormatter` with explicit `GH_IO` serialization (≈60 Goos, keeping a legacy
-read path for existing files).
+**Rhino 9 test passed (2026-12-03, Rhino 9.1, .NET 10.0.13):** same checks as Rhino 7, all pass. The BinaryFormatter round trip works (Rhino 9 enables it), the GoFa solver loads its native DLLs, and the RAPID of all 17 examples is identical to Rhino 8. The ABB PC SDK 25.4 (a .NET Framework 4.8 assembly) works under .NET 10: with Robot Components' `Controller`, scan, log on, `Initiliaze`, task list (`T_ROB1`), joint positions of `ROB_1` and log off all work against the IRB 1200 Virtual Controller (RobotWare 6.10). Not covered by the scripts: the Eto pick dialogs and uploading a module to a controller.
+
+**Follow-up:** replace the `BinaryFormatter` (Rhino 9 enables it today, Rhino.Inside does not). The 51 `ISerializable` domain classes can be driven by a small own formatter in `Utils/Serialization.cs` (their `GetObjectData` / serialization constructors, a format marker per blob, legacy `BinaryFormatter` read path for existing files), without touching the ≈60 Goos.
