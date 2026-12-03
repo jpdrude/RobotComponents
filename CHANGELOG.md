@@ -3,8 +3,132 @@
 ## All notable changes to this modified version of Robot Components are documented here.
 
 ### Changelog 
- Generated on: 2026-12-01 10:52 
+ Generated on: 2026-12-03 13:44 
  --- 
+ - Merge pull request #48 from jpdrude/fix/rhino7-vc-upload Rhino 7: fix upload to a local virtual controller 
+  
+   **Commit:** `1d1ba65` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Rhino 7: fall back to a direct copy when uploading to a local virtual controller For a virtual controller on the same PC the ABB PC SDK writes uploaded files into the controller's HOME folder itself (RobFileTransferLocalVC). Under .NET Framework 4.8 (Rhino 7) the path it builds fails FileIOPermission's check with "Illegal characters in path" and nothing is written, so Upload stopped with "Could not put the local temporary directory to the filesystem of the controller." (reported by the user; Rhino 8 and 9 were fine). 
+ - Controller.PutDirectoryOnController wraps the three PutDirectory calls. On a virtual controller whose HOME folder (FileSystem.RemoteDirectory) is a local folder, an ArgumentException from the SDK falls back to copying the files into that folder directly; the module then loads from there as before. Every upload error now includes the innermost exception message instead of dropping it. 
+ - Wiki: issue 26 added to tools/docs/issues-found.md. No wiki page documents the bug (no page claimed Rhino 7 upload worked or failed). 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `7de8bc5` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Merge pull request #47 from jpdrude/fix/full-names-param-lookup Fix optional parameters being ignored after a Draw Full Names switch 
+  
+   **Commit:** `8efabc5` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - issues-found: upload checked in Rhino 8 and 9 only, Rhino 7 VC failed Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `3fc5f90` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - IsOptionalParameter: no lookup while the component is still being constructed GH_Component's constructor calls RegisterInputParams, which adds the RAPID Generator's Update input through AddInputParameter, before the derived constructor fills OptionalParameterDefaults. The helper dereferenced the null list and every RAPID Generator failed to construct (TargetInvocationException / NullReferenceException on placing it or opening a file). Reported by the user. 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `b3fb428` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Fix optional parameters being ignored after a Draw Full Names switch RAPID Generator, Path Generator, Timed Path Generator, Inverse Kinematics and Forward Kinematics found their optional inputs/outputs by NickName. Draw Full Names copies Name into NickName (AR -> Additional Routines) and a .gh file stores whichever form was active, so a file saved with full names (all wiki examples) and opened with short names, or the other way round, matched nothing and the parameter was skipped silently. E.g. visit-routine.gh wrote the calls to "visit" but no PROC visit (reported by the user). Present since 9eb7a999 (v1.4.0 to v1.6.1). 
+ - GH_RobotComponent.IsOptionalParameter(param, template) matches the short NickName (OptionalParameterDefaults), the full Name and the parameter's Name; all 93 NickName comparisons in the five components use it. No parameter shape or type changed: no Obsolete snapshot, no io.json change. 
+ - Wiki: issue 25 added to tools/docs/issues-found.md. No wiki page documents the bug; the wiki RAPID snippets show the correct (fixed) output. 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `1e50889` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Merge pull request #46 from jpdrude/feature/rhino7-rhino9-support Support Rhino 7 and Rhino 9 alongside Rhino 8 
+  
+   **Commit:** `bd7b929` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - README: Installation names the supported Rhino versions (7, 8 and 9) Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `09c6f76` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Wiki tooling: robot picker checked in Rhino 7, 8 and 9 (issue 24) Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `b0b1cc6` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Wiki tooling: record the Rhino 9 test in issue 24 Rhino 9.1 (.NET 10): presets, BinaryFormatter and Goo round trips, GoFa native solver and all 17 wiki examples pass; RAPID identical to Rhino 8. ABB PC SDK works under .NET 10 (scan, log on, tasks, joint positions, log off against the IRB 1200 Virtual Controller). Issue 24 now reads "checked in Rhino 7, 8 and 9"; BinaryFormatter replacement kept as the follow-up. 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `fb05cb4` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Wiki: re-save the 17 example .gh files in Rhino 7 The examples were saved in Rhino 8 (Grasshopper archive 1.0.0008), so Rhino 7 showed "Archive file written with newer version ... might not deserialize correctly" for each one. Re-saved with Rhino 7's Grasshopper (1.0.0007): object counts unchanged, no message on reopening, and Rhino 8 opens them silently with RAPID identical to before (all 17 compared line by line). Canvases unchanged, so no screenshots re-captured. 
+ - Issue 24 in tools/docs/issues-found.md: Rhino 7 test results recorded (all checks pass, RAPID of all 17 examples identical to Rhino 8); Rhino 9 pending. 
+ - mkdocs build --strict passes. 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `6b66092` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Robot presets: store meshes in the Rhino 7 file format and fix inside-out links No robot preset loaded in Rhino 7 ("Unable to read CommonObject from base64 encoded string"): all 420 preset meshes were written with mesh.ToJSON(null) in Rhino 8, i.e. as 3dm archive version 80, which Rhino 7 can't read. This was the actual reason Robot Components only worked in Rhino 8. 
+ 	 - Preperation writes ToJSON(new SerializationOptions { RhinoVersion = 7 }). 
+ 	 - All 420 resources rewritten as archive version 70 (Rhino 8 and 9 read it). 
+ - Read-back checked: same vertex/face counts and bounding boxes. 
+ 	 - Orientation: each link split into its shells, each shell unified and turned outward (SolidOrientation for closed shells, signed volume otherwise), then rejoined. Ray-parity check per sampled face: links with >5% inward-facing area 30 -> 0, mostly inward 21 -> 0. No face counts or bounding boxes changed. 
+ - Wiki: no page mentions either problem; issue 24 in tools/docs/issues-found.md updated. io.json unaffected. 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `ddcb4b8` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Support Rhino 7 and Rhino 9 alongside Rhino 8 The net48 / RhinoCommon 7.36 build already loads in all three, and Grasshopper 1 uses the same Libraries folder in each. McNeel's Compat.exe --check-net10 (Rhino 9) passes every assembly except the BinaryFormatter in Utils.Serialization. 
+ 	 - IkGeoSolver: load the GoFa native DLLs (libwinpthread-1, libgcc_s_seh-1, libstdc++-6, ikgeoInterface_GoFa) by full path from the folder of RobotComponents.ABB.dll (fallback %appdata%\Grasshopper\Libraries) before the first P/Invoke. .NET Framework (Rhino 7) does not search the assembly folder for DllImports, so the solver would throw DllNotFoundException there. A missing DLL now says where it was expected. 
+ 	 - Serialization: if the runtime lacks the BinaryFormatter (.NET 9+ without the opt-in, e.g. Rhino.Inside), write an empty array / read null and print one message on the Rhino command line instead of throwing, so files still open. 
+ - The live Inverse Kinematics component tolerates the null; unit test added. 
+ 	 - Release INSTALL.md: "Rhino 7, Rhino 8 or Rhino 9" instead of "Only works for Rhino 8". 
+ - Wiki: Getting started says Rhino 7, 8 and 9; issue 24 added to tools/docs/issues-found.md (Rhino 7/9 load test still pending). No component inputs/outputs changed, so io.json is unaffected; mkdocs build --strict passes. 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `e1c0990` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Merge pull request #45 from jpdrude/feature/suppress-tooldata-declaration Robot Tool: right-click option to suppress the tooldata declaration 
+  
+   **Commit:** `8b57172` | **Date:** 2026-12-03 
+ 
+ --- 
+ 
+ - Robot Tool: right-click option to suppress the tooldata declaration Adds RobotTool.SuppressDeclaration (serialized, defaults to false and is read safely from older data) and a "Suppress Tooldata Declaration" toggle in the Robot Tool component's context menu. When on, the RAPID Generator still registers the tool but skips its tooldata declaration, for tools that are already declared on the controller (e.g. in a system module). The component shows "NOT DECLARED" while the option is on. 
+ - No parameter changes; the existing ComponentGuid is kept and the toggle is stored in the component's own Write/Read chunk. 
+ - Wiki: Robot Tool page documents the option, and a pitfall row was added. 
+ - io.json unchanged (no parameter changes). 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `2e24c6a` | **Date:** 2026-12-02 
+ 
+ --- 
+ 
+ - Push version number to 1.6.1 Patch release: Work Object inputs and Deconstruct Work Object outputs reordered to User Frame before Object Frame (Plane renamed Object Frame), with frozen v1.6.0 snapshots in Obsolete/v10 and upgraders in Upgraders/v10 (#44). Kept as a patch version at the owner's request since the change is only the order and names of two params. CHANGELOG regenerated by the build. Wiki: version example on the Info page. 
+ - Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> 
+  
+   **Commit:** `87e8d25` | **Date:** 2026-12-01 
+ 
+ --- 
+ 
  - Merge pull request #44 from jpdrude/feature/work-object-input-order Work Object / Deconstruct Work Object: User Frame before Object Frame 
   
    **Commit:** `434c74d` | **Date:** 2026-12-01 
