@@ -164,6 +164,13 @@ namespace RobotComponents.Tests.Utils
         {
             Assert.Null(Serialization.ObjectToByteArray(null));
         }
+
+        [Fact]
+        public void ByteArrayToObject_EmptyInput_ReturnsNull()
+        {
+            // An empty array is what ObjectToByteArray writes where the BinaryFormatter is unavailable (.NET 9+ without opt-in).
+            Assert.Null(Serialization.ByteArrayToObject(new byte[0]));
+        }
         #endregion
     }
 }

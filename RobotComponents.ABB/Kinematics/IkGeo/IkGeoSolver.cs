@@ -14,7 +14,9 @@
 // System Libs
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 // Rhino Libs
 using Rhino;
@@ -156,7 +158,18 @@ namespace RobotComponents.ABB.Kinematics.IkGeo
             RobotJointPosition robotJointPosition;
 
             // Call native IK solver, collect solutions and free memory
-            IntPtr jointsPtr = computeIK_CRB15000(ref position, ref orientation, out _numSolutions, robot_dimensions);
+            EnsureNativeLibrariesLoaded();
+            IntPtr jointsPtr;
+            try
+            {
+                jointsPtr = computeIK_CRB15000(ref position, ref orientation, out _numSolutions, robot_dimensions);
+            }
+            catch (DllNotFoundException e)
+            {
+                throw new DllNotFoundException("The IkGeo Kinematics Solver could not load " + _nativeLibraries[_nativeLibraries.Length - 1] +
+                    ". Place it and " + string.Join(", ", _nativeLibraries, 0, _nativeLibraries.Length - 1) +
+                    " in the same folder as RobotComponents.ABB.dll" + (_nativeDirectory != null ? " (" + _nativeDirectory + ")" : "") + ".", e);
+            }
 
             // Marshal solutions into managed structures and convert to RobotJointPosition
             if (jointsPtr != IntPtr.Zero && _numSolutions > 0)
@@ -504,6 +517,85 @@ namespace RobotComponents.ABB.Kinematics.IkGeo
         {
             get { return _noSolverResults.ToArray(); }
         }
+        #endregion
+
+        #region native library loading
+        /// <summary>
+        /// The native libraries of the solver, in load order (dependencies first).
+        /// </summary>
+        private static readonly string[] _nativeLibraries = new string[] { "libwinpthread-1.dll", "libgcc_s_seh-1.dll", "libstdc++-6.dll", "ikgeoInterface_GoFa.dll" };
+        private static readonly object _nativeLock = new object();
+        private static bool _nativeLoaded = false;
+        private static string _nativeDirectory = null;
+
+        /// <summary>
+        /// Loads the native solver and its dependencies from the folder that contains this assembly.
+        /// </summary>
+        /// <remarks>
+        /// .NET (Rhino 8 and 9) searches the folder of the calling assembly for DllImport libraries, but
+        /// .NET Framework (Rhino 7) only searches the standard Windows locations (Rhino's System folder, PATH),
+        /// not the Grasshopper Libraries folder. Loading the libraries here by full path makes the DllImports
+        /// below resolve to the already loaded modules on both runtimes. Libraries that are not found next to
+        /// the assembly are left to the default DllImport search.
+        /// </remarks>
+        private static void EnsureNativeLibrariesLoaded()
+        {
+            if (_nativeLoaded) { return; }
+
+            lock (_nativeLock)
+            {
+                if (_nativeLoaded) { return; }
+
+                _nativeDirectory = FindNativeDirectory();
+
+                if (_nativeDirectory != null)
+                {
+                    for (int i = 0; i < _nativeLibraries.Length; i++)
+                    {
+                        // The handle is kept for the lifetime of the process, like a DllImport would.
+                        LoadLibraryEx(Path.Combine(_nativeDirectory, _nativeLibraries[i]), IntPtr.Zero, LOAD_WITH_ALTERED_SEARCH_PATH);
+                    }
+                }
+
+                _nativeLoaded = true;
+            }
+        }
+
+        /// <summary>
+        /// Returns the first folder that contains the native solver: the folder of this assembly, else the Grasshopper Libraries folder.
+        /// </summary>
+        /// <returns> The folder, or null if the native solver was not found. </returns>
+        private static string FindNativeDirectory()
+        {
+            List<string> candidates = new List<string>();
+            Assembly assembly = typeof(IkGeoSolver).Assembly;
+
+            try { candidates.Add(Path.GetDirectoryName(assembly.Location)); } catch { }
+
+            // Location is empty when Grasshopper loads assemblies from byte arrays.
+#pragma warning disable SYSLIB0012
+            try { candidates.Add(Path.GetDirectoryName(new Uri(assembly.CodeBase).LocalPath)); } catch { }
+#pragma warning restore SYSLIB0012
+
+            try { candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Grasshopper", "Libraries")); } catch { }
+
+            string solver = _nativeLibraries[_nativeLibraries.Length - 1];
+
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(candidates[i]) && File.Exists(Path.Combine(candidates[i], solver)))
+                {
+                    return candidates[i];
+                }
+            }
+
+            return null;
+        }
+
+        private const uint LOAD_WITH_ALTERED_SEARCH_PATH = 0x00000008;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr LoadLibraryEx(string lpFileName, IntPtr hFile, uint dwFlags);
         #endregion
 
         #region DllImports

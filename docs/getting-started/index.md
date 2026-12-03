@@ -12,8 +12,9 @@ pose and then to a point you choose, checked in Grasshopper and ready to upload.
 
 ## Install
 
-This wiki documents the **jpdrude/RobotComponents** fork, which works with **Rhino 8 only**.
-It is installed from GitHub, not from Rhino's Package Manager.
+This wiki documents the **jpdrude/RobotComponents** fork, which works with **Rhino 7, 8 and 9**
+on Windows. It is installed from GitHub, not from Rhino's Package Manager. One installation
+serves all three: Grasshopper uses the same Libraries folder for every Rhino version.
 
 1. **Remove old installations.** If you installed Robot Components through the Package
    Manager, uninstall it: in Rhino run `PackageManager`, find *Robot Components* on the

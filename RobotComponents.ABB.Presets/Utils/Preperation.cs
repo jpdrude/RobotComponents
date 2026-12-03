@@ -20,6 +20,7 @@ using Eto.Forms;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.DocObjects.Tables;
+using Rhino.FileIO;
 using Rhino.Geometry;
 // Robot Components Libs
 using RobotComponents.ABB.Definitions;
@@ -34,6 +35,16 @@ namespace RobotComponents.ABB.Presets.Utils
     /// </summary>
     public static class Preperation
     {
+        /// <summary>
+        /// Options for writing preset meshes as JSON: the Rhino 7 file format (3dm archive version 70),
+        /// which Rhino 7, 8 and 9 can all read. ToJSON(null) would write the format of the running Rhino
+        /// (version 80 in Rhino 8), which Rhino 7 cannot read.
+        /// </summary>
+        private static SerializationOptions MeshJsonOptions
+        {
+            get { return new SerializationOptions() { RhinoVersion = 7 }; }
+        }
+
         #region fields
         private static readonly MeshingParameters _meshingParameters = new MeshingParameters
         {
@@ -171,7 +182,7 @@ namespace RobotComponents.ABB.Presets.Utils
                     mesh = Repair(mesh);
 
                     // Serialize the mesh to a JSON string
-                    string serializedMesh = mesh.ToJSON(null);
+                    string serializedMesh = mesh.ToJSON(MeshJsonOptions);
 
                     // Write to file
                     string filePath = Path.Combine(directory, $"{baseName}_{layerNames[i]}.txt");
@@ -517,7 +528,7 @@ namespace RobotComponents.ABB.Presets.Utils
                     {
                         // Serialize to JSON
                         Mesh mesh = robot.Meshes[i];
-                        string json = mesh.ToJSON(null);
+                        string json = mesh.ToJSON(MeshJsonOptions);
 
                         // Write to file
                         string filePath = Path.Combine(directory, $"{baseName}_link_{i}.txt");

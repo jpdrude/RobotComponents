@@ -11,8 +11,9 @@ $ErrorActionPreference = 'Stop'
 $content = @"
 # Installation Instructions
 
-## Limitations
-   - Only works for Rhino 8
+## Requirements
+   - Rhino 7, Rhino 8 or Rhino 9 on Windows (Grasshopper 1). The same files work in all three;
+     Grasshopper uses the same Libraries folder for every Rhino version.
 
 ## Download and Install
 

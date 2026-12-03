@@ -32,6 +32,7 @@ Not published on the wiki site.
 | 21 | ⚪ | README | Installation section contradicts the release notes (Rhino 7 / Package Manager vs. Rhino 8 only / GitHub zip) | fixed (`fix/wiki-issues`) |
 | 22 | 🔴 | Connect Interrupt | Analog interrupt **with** a Signal Value writes `ISignalAI sig, 2.5, int;`, which doesn't load | fixed (`fix/wiki-issues`) |
 | 23 | 🟠 | Simulation | Path Generator / Timed Path Generator cache ignores movement type, speed, zone, …: stale path and program time | fixed (`fix/wiki-issues`) |
+| 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), checked in Rhino 7, 8 and 9 |
 
 ---
 
@@ -689,3 +690,56 @@ Position is `[home_rj, …]`, so the values never reached the hash (same for a R
 Configuration Data, and for an Offset Target's base target). The hash now uses the values
 (`ToRAPID(false)`, plus the base target of an Offset Target). Checked in Rhino: installed build keeps
 joint 1 at 0 after changing it to 45; new build follows to 45.
+
+---
+
+## 24 🔴 Rhino 7 and Rhino 9 support: preset meshes, native IkGeo DLLs and the BinaryFormatter
+
+**Found:** 2026-12-03 while checking what it takes to support Rhino 7 and Rhino 9 besides Rhino 8.
+All projects already build for `net48` against RhinoCommon/Grasshopper 7.36, and Grasshopper 1 uses
+the same `%appdata%\Grasshopper\Libraries` folder in Rhino 7, 8 and 9, so one build serves all
+three. McNeel's `Compat.exe --check-net10` (ships with Rhino 9, `System
+etcore\Compat.exe`) passes
+every assembly (RC, ABB PC SDK 25.4, MathNet 5.0) except `RobotComponents.Utils.Serialization`.
+
+- **Rhino 7 (.NET Framework 4.8):** `IkGeoSolver` calls `[DllImport("ikgeoInterface_GoFa.dll")]`.
+  .NET (Rhino 8/9) also searches the calling assembly's folder; .NET Framework only searches the
+  standard Windows locations (Rhino's `System` folder, `PATH`), not `Libraries`, so the GoFa solver
+  would throw `DllNotFoundException`.
+- **Rhino 9 (.NET 10):** every Goo `Write`/`Read` uses the `BinaryFormatter`, which is opt-in since
+  .NET 9 (Compat: *net10-optin*). Rhino 9 ships the compatibility `System.Runtime.Serialization.Formatters`
+  10.0.25 (as Rhino 8 does), so it should work in Rhino itself, but not under Rhino.Inside.
+
+**Fixed (2026-12-03, `feature/rhino7-rhino9-support`):** `IkGeoSolver` loads the four native DLLs by
+full path (`LoadLibraryEx`, dependencies first) from the folder of `RobotComponents.ABB.dll`, falling
+back to `%appdata%\Grasshopper\Libraries`, before the first P/Invoke; a missing DLL now says where it
+was expected. `Serialization` no longer throws when the runtime lacks the `BinaryFormatter`: it writes
+an empty array / reads null and prints one message on the Rhino command line, so a file still opens
+(internalised RC data is then empty). The live Inverse Kinematics component tolerates the null.
+Install text (release `INSTALL.md`, Getting started) says Rhino 7, 8 and 9.
+
+**Found in the Rhino 7 test (2026-12-03):** no robot preset loads in Rhino 7 (*"Unable to read
+CommonObject from base64 encoded string"*), so every definition with a robot fails. All 420 preset
+meshes in `RobotComponents.ABB.Presets/Resources` were written by `Preperation` with
+`mesh.ToJSON(null)` in Rhino 8 (commit `d1bd11bd`), i.e. as 3dm archive version 80, which Rhino 7
+can't read. Upstream has the same files. This, not the native DLLs, was the real "Rhino 8 only".
+
+**Fixed:** `Preperation` now writes `ToJSON(new SerializationOptions { RhinoVersion = 7 })`, and all
+420 resources were rewritten as archive version 70 (in Rhino 8; read-back checked: same vertex/face
+counts and bounding boxes). Rhino 8 and 9 read version 70.
+
+**Mesh orientation (same commit):** several preset links were partly inside out (the CAD exports
+consist of many shells with mixed orientation). Each link was split into its disjoint shells, each
+shell unified (`UnifyNormals`) and turned outward (closed: `SolidOrientation`, otherwise the sign of
+the signed volume), then rejoined. Checked per sampled face with a ray-parity inside test, stepping
+along the face normal: links with more than 5 % inward-facing area 30 → 0, mostly inward 21 → 0
+(e.g. IRB2600 bases, IRB1100 links 3–5, IRB6650S/6700 link 2, IRB5720 links 2/4). No face counts or
+bounding boxes changed; a few vertices are duplicated where shells touched.
+
+**Rhino 7 test passed (2026-12-03):** robot presets, BinaryFormatter and Goo round trips, GoFa solver (native DLLs loaded from `Libraries\RobotComponents`, same joint values as Rhino 8) and all 17 wiki examples (open, solve, save/reload). The RAPID of all 17 examples is identical in Rhino 7 and Rhino 8.
+
+**Example files:** saved in Rhino 8 (Grasshopper archive 1.0.0008), they open in Rhino 7 with the Grasshopper message *"Archive file written with newer version … might not deserialize correctly"*. All 17 `docs/examples/**/*.gh` were re-saved in Rhino 7 (archive 1.0.0007): object counts unchanged, the message is gone, and Rhino 8 opens them silently with RAPID identical to before.
+
+**Rhino 9 test passed (2026-12-03, Rhino 9.1, .NET 10.0.13):** same checks as Rhino 7, all pass. The BinaryFormatter round trip works (Rhino 9 enables it), the GoFa solver loads its native DLLs, and the RAPID of all 17 examples is identical to Rhino 8. The ABB PC SDK 25.4 (a .NET Framework 4.8 assembly) works under .NET 10: with Robot Components' `Controller`, scan, log on, `Initiliaze`, task list (`T_ROB1`), joint positions of `ROB_1` and log off all work against the IRB 1200 Virtual Controller (RobotWare 6.10). The robot picker dialog (Eto) was checked by hand in Rhino 7, 8 and 9 and works. Not yet checked: uploading a module to a controller.
+
+**Follow-up:** replace the `BinaryFormatter` (Rhino 9 enables it today, Rhino.Inside does not). The 51 `ISerializable` domain classes can be driven by a small own formatter in `Utils/Serialization.cs` (their `GetObjectData` / serialization constructors, a format marker per blob, legacy `BinaryFormatter` read path for existing files), without touching the ≈60 Goos.
