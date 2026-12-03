@@ -33,6 +33,7 @@ Not published on the wiki site.
 | 22 | 🔴 | Connect Interrupt | Analog interrupt **with** a Signal Value writes `ISignalAI sig, 2.5, int;`, which doesn't load | fixed (`fix/wiki-issues`) |
 | 23 | 🟠 | Simulation | Path Generator / Timed Path Generator cache ignores movement type, speed, zone, …: stale path and program time | fixed (`fix/wiki-issues`) |
 | 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), checked in Rhino 7, 8 and 9 |
+| 25 | 🔴 | RAPID Generator / Path Generator / IK / FK | Optional inputs/outputs silently ignored when a file was saved with the other *Draw Full Names* setting (e.g. Additional Routines → no `PROC` written) | fixed (`fix/full-names-param-lookup`), checked in Rhino 8 |
 
 ---
 
@@ -740,6 +741,31 @@ bounding boxes changed; a few vertices are duplicated where shells touched.
 
 **Example files:** saved in Rhino 8 (Grasshopper archive 1.0.0008), they open in Rhino 7 with the Grasshopper message *"Archive file written with newer version … might not deserialize correctly"*. All 17 `docs/examples/**/*.gh` were re-saved in Rhino 7 (archive 1.0.0007): object counts unchanged, the message is gone, and Rhino 8 opens them silently with RAPID identical to before.
 
-**Rhino 9 test passed (2026-12-03, Rhino 9.1, .NET 10.0.13):** same checks as Rhino 7, all pass. The BinaryFormatter round trip works (Rhino 9 enables it), the GoFa solver loads its native DLLs, and the RAPID of all 17 examples is identical to Rhino 8. The ABB PC SDK 25.4 (a .NET Framework 4.8 assembly) works under .NET 10: with Robot Components' `Controller`, scan, log on, `Initiliaze`, task list (`T_ROB1`), joint positions of `ROB_1` and log off all work against the IRB 1200 Virtual Controller (RobotWare 6.10). The robot picker dialog (Eto) was checked by hand in Rhino 7, 8 and 9 and works. Not yet checked: uploading a module to a controller.
+**Rhino 9 test passed (2026-12-03, Rhino 9.1, .NET 10.0.13):** same checks as Rhino 7, all pass. The BinaryFormatter round trip works (Rhino 9 enables it), the GoFa solver loads its native DLLs, and the RAPID of all 17 examples is identical to Rhino 8. The ABB PC SDK 25.4 (a .NET Framework 4.8 assembly) works under .NET 10: with Robot Components' `Controller`, scan, log on, `Initiliaze`, task list (`T_ROB1`), joint positions of `ROB_1` and log off all work against the IRB 1200 Virtual Controller (RobotWare 6.10). The robot picker dialog (Eto) was checked by hand in Rhino 7, 8 and 9 and works. Uploading a module to a controller was checked by hand by the user (2026-12-03): works in Rhino 8 and 9; in Rhino 7 it failed for a virtual controller (issue 26).
 
 **Follow-up:** replace the `BinaryFormatter` (Rhino 9 enables it today, Rhino.Inside does not). The 51 `ISerializable` domain classes can be driven by a small own formatter in `Utils/Serialization.cs` (their `GetObjectData` / serialization constructors, a format marker per blob, legacy `BinaryFormatter` read path for existing files), without touching the ≈60 Goos.
+
+---
+
+## 25 🔴 Optional parameters ignored after a Draw Full Names switch
+
+**Found:** 2026-12-03 by the user: in Rhino 8, `docs/examples/part-b/visit-routine.gh` wrote
+`visit -150;` / `visit 150;` into `main()` but no `PROC visit` and no `base` declaration; the module
+would not load. Present since `9eb7a999` (2026-09-03), i.e. in v1.4.0 to v1.6.1.
+
+**Cause:** RAPID Generator, Path Generator, Timed Path Generator, Inverse Kinematics and Forward
+Kinematics found their optional inputs/outputs by NickName (`x.NickName == template.NickName`).
+*Draw Full Names* copies Name into NickName (`AR` → `Additional Routines`), the .gh file stores
+whichever form was active, and the template's NickName is in the form active when the component was
+constructed. A file saved with full names (all wiki examples, see the page template) and opened with
+short names, or the other way round, matched nothing: the parameter was skipped without a message.
+For the generator that meant no Additional Routines, Module Name, Procedure Name, Author, Update, …;
+for the simulation components, empty optional outputs. The cross-version check in issue 24 did not
+catch it because Rhino 7, 8 and 9 were compared with each other, not with the wiki's RAPID.
+
+**Fixed (`fix/full-names-param-lookup`):** `GH_RobotComponent.IsOptionalParameter(param, template)`
+matches the short NickName (from `OptionalParameterDefaults`), the full Name and the parameter's Name;
+all 93 NickName comparisons in the five components use it. No parameter shape or type changed (no
+Obsolete snapshot, no `io.json` change).
+
+**Checked (2026-12-03):** by the user in Rhino 8 (incl. upload to a controller), and by script: the five components construct; all 17 examples give identical RAPID with full and short names; against the v1.6.1 baseline, exactly current-z-func, part-sensor-interrupt, routine-library and visit-routine changed, each gaining its missing routine, matching its wiki page.

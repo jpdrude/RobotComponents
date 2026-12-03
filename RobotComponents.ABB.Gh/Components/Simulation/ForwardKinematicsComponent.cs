@@ -161,7 +161,7 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             DA.SetData(0, forwardKinematics.TCPPlane);
             DA.SetDataList(1, forwardKinematics.PosedExternalAxisPlanes);
 
-            if (Params.Output.Any(x => x.NickName.Equality(_variableOutputParameters[0].NickName)))
+            if (Params.Output.Any(x => IsOptionalParameter(x, _variableOutputParameters[0])))
             {
                 DA.SetDataTree(2, this.GetPosedMeshesDataTree(DA.Iteration));
             }
@@ -245,7 +245,7 @@ namespace RobotComponents.ABB.Gh.Components.Simulation
             // Disable default mesh preview
             if (_outputMeshParameter == true)
             {
-                IGH_Param param = Params.Output.Find(x => x.NickName.Equality(_variableOutputParameters[0].NickName));
+                IGH_Param param = Params.Output.Find(x => IsOptionalParameter(x, _variableOutputParameters[0]));
 
                 if (param is IGH_PreviewObject previewObject)
                 {

@@ -81,6 +81,49 @@ namespace RobotComponents.ABB.Gh.Components
         /// </remarks>
         public virtual IReadOnlyList<(string Name, string NickName)> OptionalParameterDefaults
             => Array.Empty<(string, string)>();
+
+        /// <summary>
+        /// Returns true if <paramref name="param"/> (a parameter currently on this component) is the
+        /// optional parameter built from <paramref name="template"/>, whichever "Draw Full Names" form
+        /// its NickName is in.
+        /// </summary>
+        /// <remarks>
+        /// Draw Full Names copies a parameter's Name into its NickName (or back), and a .gh file stores
+        /// whichever form was active when it was saved. The template's NickName is in the form that was
+        /// active when this instance was constructed. Comparing NickNames directly therefore fails, and
+        /// the parameter is silently ignored, when a file saved with full names is opened with short
+        /// names or the other way round. This matches the template's short NickName (from
+        /// <see cref="OptionalParameterDefaults"/>), its full Name, and the parameter's Name.
+        /// </remarks>
+        /// <param name="param"> The parameter on the component. </param>
+        /// <param name="template"> The optional parameter template it may have been built from. </param>
+        /// <returns> True if both are the same optional parameter. </returns>
+        protected bool IsOptionalParameter(IGH_Param param, IGH_Param template)
+        {
+            if (param == null || template == null) { return false; }
+
+            if (param.Name == template.Name || param.NickName == template.NickName || param.NickName == template.Name)
+            {
+                return true;
+            }
+
+            // Null while a derived constructor is still running: GH_Component's constructor calls
+            // RegisterInputParams before the derived constructor body fills its defaults list (the
+            // RAPID Generator adds its Update input there). No optional parameter is on the
+            // component yet at that point, so there is nothing more to match.
+            IReadOnlyList<(string Name, string NickName)> defaults = OptionalParameterDefaults;
+            if (defaults == null) { return false; }
+
+            for (int i = 0; i < defaults.Count; i++)
+            {
+                if (defaults[i].Name == template.Name)
+                {
+                    return param.NickName == defaults[i].NickName || param.NickName == defaults[i].Name;
+                }
+            }
+
+            return false;
+        }
         #endregion
 
         #region menu item
