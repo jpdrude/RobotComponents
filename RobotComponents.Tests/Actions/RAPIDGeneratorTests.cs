@@ -496,6 +496,42 @@ namespace RobotComponents.Tests.Actions
 
             Assert.Equal(1, count);
         }
+
+        [Fact]
+        [Trait("Category", "RequiresRhino")]
+        public void CreateModule_SameDeclarationTwiceInOneAdditionalRoutine_OnlyDeclaredOnce()
+        {
+            // Two Message Boxes in one routine both declare the default answer variable.
+            Robot robot = CreateTestRobot();
+            var declA = new CodeLine("LOCAL VAR btnRes msgBoxAnswer;", CodeType.Declaration);
+            var declB = new CodeLine("LOCAL VAR btnRes msgBoxAnswer;", CodeType.Declaration);
+            var routine = new Routine(new List<IAction> { declA, declB }, RoutineType.PROC, "helper");
+            var generator = new RAPIDGenerator(robot, "MainModule", "main", Scope.GLOBAL, null,
+                new List<Routine> { routine });
+
+            List<string> module = generator.CreateModule(new List<IAction>());
+            int count = module.Count(l => l.Contains("LOCAL VAR btnRes msgBoxAnswer;"));
+
+            Assert.Equal(1, count);
+        }
+
+        [Fact]
+        [Trait("Category", "RequiresRhino")]
+        public void CreateModule_LocalDeclarationsSameTypeDifferentNames_BothDeclared()
+        {
+            // The name of a LOCAL declaration is the token after its data type, not the data type.
+            Robot robot = CreateTestRobot();
+            var declA = new CodeLine("LOCAL VAR btnRes answerA;", CodeType.Declaration);
+            var declB = new CodeLine("LOCAL VAR btnRes answerB;", CodeType.Declaration);
+            var routine = new Routine(new List<IAction> { declB }, RoutineType.PROC, "helper");
+            var generator = new RAPIDGenerator(robot, "MainModule", "main", Scope.GLOBAL, null,
+                new List<Routine> { routine });
+
+            List<string> module = generator.CreateModule(new List<IAction> { declA });
+
+            Assert.Contains(module, l => l.Contains("LOCAL VAR btnRes answerA;"));
+            Assert.Contains(module, l => l.Contains("LOCAL VAR btnRes answerB;"));
+        }
         #endregion
 
         #region Axis Limit Enforcement
