@@ -35,6 +35,7 @@ Not published on the wiki site.
 | 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), checked in Rhino 7, 8 and 9 |
 | 25 | 🔴 | RAPID Generator / Path Generator / IK / FK | Optional inputs/outputs silently ignored when a file was saved with the other *Draw Full Names* setting (e.g. Additional Routines → no `PROC` written) | fixed (`fix/full-names-param-lookup`), checked in Rhino 8 |
 | 26 | 🟠 | Controller / Rhino 7 | Upload to a virtual controller fails in Rhino 7: "Could not put the local temporary directory to the filesystem of the controller." | fixed (`fix/rhino7-vc-upload`), checked in Rhino 7 |
+| 27 | 🔴 | RAPID Generator / Message Box | Two Message Boxes in one routine declare `msgBoxAnswer` twice; `LOCAL` declarations deduplicated by data type instead of name | fixed (`fix/message-box-variable-name`), checked in Rhino 8 |
 
 ---
 
@@ -793,3 +794,24 @@ controller whose HOME folder (`FileSystem.RemoteDirectory`) is a local folder, a
 from the SDK falls back to copying the files into that folder directly; the module then loads from
 there as usual. Every upload error now includes the innermost exception message. Checked by the
 user in Rhino 7 (2026-12-03): upload to the virtual controller works.
+
+## 27 🔴 Message Box: answer variable declared twice
+
+**Found:** 2026-12-16 by the user: several Message Boxes going into one RAPID Generator give several
+declarations of the same variable, `LOCAL VAR btnRes msgBoxAnswer;`, so the module doesn't load.
+
+**Cause:** two bugs in `RAPIDGenerator.CreateModule`.
+
+1. Declarations from an additional routine (Routine component) were checked against the declarations
+   already in the module, but not against each other. The same declaration used twice in one routine,
+   e.g. by two Message Boxes, was written twice.
+2. `GetDeclarationName` returned the data type for a `LOCAL` declaration (`btnRes` for
+   `LOCAL VAR btnRes msgBoxAnswer;`). Two `LOCAL` declarations of the same type with different names
+   counted as duplicates and the second was dropped, so the variable it declares was missing.
+
+**Fixed (`fix/message-box-variable-name`):** the generator keeps the first declaration of each name
+within an additional routine, and reads the name of a `LOCAL` declaration after its data type. Message
+Box got a right-click *Override Variable Name* input (default `msgBoxAnswer`) and a remark when other
+Message Boxes on the canvas write the same answer variable. Regression tests in `RAPIDGeneratorTests`
+(`RequiresRhino`, not run yet). Checked by the user in Rhino 8 (2026-12-16): one declaration per name,
+override and remark work.

@@ -18,6 +18,9 @@ button it creates an *Actions …* input: whatever you wire there runs when that
 The *Actions* inputs appear (and disappear) as you change the *Buttons* list: one per button,
 named after it (*Actions Yes*, *Actions No*).
 
+Right-click → **Override Variable Name** adds a *Variable Name* input after *Buttons*. It
+replaces the name of the variable that receives the answer, `msgBoxAnswer` by default.
+
 ## Example: an operator-driven loop
 
 [:material-download: operator-loop.gh](../../examples/part-b/operator-loop.gh){ .md-button download="operator-loop.gh" }
@@ -79,6 +82,28 @@ button. (Generated lines are shown wrapped here.)
 The `CASE` number is the button's position in the *Buttons* list. A button with nothing wired
 gets no `CASE`: pressing it just continues after `ENDTEST`. If no button has actions, no
 `TEST` is written at all, only the `UIMessageBox` call.
+
+## Several Message Boxes
+
+Every Message Box declares its answer variable, `LOCAL VAR btnRes msgBoxAnswer;` unless you
+override the name. When several Message Boxes go into the same [[RAPID Generator]], the
+generator writes that declaration once, and the boxes take turns using the same variable.
+That works, because each box assigns the variable right before its `TEST` reads it.
+
+To keep the answers apart, e.g. to read one later, right-click each Message Box →
+**Override Variable Name** and give it its own name:
+
+```
+LOCAL VAR btnRes answerCycle;
+LOCAL VAR btnRes answerTool;
+...
+answerCycle := UIMessageBox(\Header:="Cycle" \MsgArray:=["Run another cycle?"] \BtnArray:=["Yes", "No"]);
+```
+
+When other Message Boxes on the canvas write the same answer variable, the component shows a
+remark (a grey balloon) with their number. It can't tell which RAPID Generator each box goes
+into, so ignore it when they go into different generators. A name that isn't a valid RAPID
+identifier gives a warning.
 
 ## See also
 
