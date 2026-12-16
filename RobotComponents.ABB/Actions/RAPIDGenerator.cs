@@ -538,6 +538,16 @@ namespace RobotComponents.ABB.Actions
                         if (DeclarationIsUnique(decl))
                             routineUniques.Add(decl);
 
+                    // Keep the first declaration of each name only: the checks above compare against
+                    // the declarations already in the module, not against each other, so the same
+                    // declaration used twice in one routine (e.g. two Message Boxes) was written twice.
+                    HashSet<string> routineNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+                    routineUniques.RemoveAll(decl =>
+                    {
+                        string name = GetDeclarationName(decl, out bool _);
+                        return name != null && !routineNames.Add(name);
+                    });
+
                     AddUniqueIdentifiers(routineUniques);
 
                     uniqueDecls.AddRange(routineUniques);
@@ -885,18 +895,19 @@ namespace RobotComponents.ABB.Actions
             if (first == "LOCAL")
             {
                 isLocal = true;
-                for (int i = 1; i < parts.Length; i++)
+
+                // LOCAL VAR|PERS|CONST <type> <name>: the name is the second token after the
+                // keyword. (Taking the first token after the keyword returned the data type, so
+                // e.g. LOCAL VAR btnRes a; and LOCAL VAR btnRes b; were treated as the same name.)
+                if (parts.Length >= 4)
                 {
-                    string token = parts[i];
-
-                    if (token.Equals("VAR", System.StringComparison.OrdinalIgnoreCase) ||
-                        token.Equals("PERS", System.StringComparison.OrdinalIgnoreCase) ||
-                        token.Equals("CONST", System.StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    string candidate = token.Split(new char[] { '[', ';', ':', '=' })[0];
-                    if (!string.IsNullOrEmpty(candidate))
-                        return candidate;
+                    string keyword = parts[1].ToUpperInvariant();
+                    if (keyword == "VAR" || keyword == "PERS" || keyword == "CONST")
+                    {
+                        string candidate = parts[3].Split(new char[] { '[', ';', ':', '=' })[0];
+                        if (!string.IsNullOrEmpty(candidate))
+                            return candidate;
+                    }
                 }
 
                 return null;
