@@ -35,7 +35,7 @@ Not published on the wiki site.
 | 24 | 🔴 | Robot presets / IkGeo / Rhino 7 + 9 | Preset meshes stored in the Rhino 8 file format, so no robot loads in Rhino 7; GoFa native DLLs not found under .NET Framework; BinaryFormatter opt-in on .NET 10; 30 preset links partly inside out | fixed (`feature/rhino7-rhino9-support`), checked in Rhino 7, 8 and 9 |
 | 25 | 🔴 | RAPID Generator / Path Generator / IK / FK | Optional inputs/outputs silently ignored when a file was saved with the other *Draw Full Names* setting (e.g. Additional Routines → no `PROC` written) | fixed (`fix/full-names-param-lookup`), checked in Rhino 8 |
 | 26 | 🟠 | Controller / Rhino 7 | Upload to a virtual controller fails in Rhino 7: "Could not put the local temporary directory to the filesystem of the controller." | fixed (`fix/rhino7-vc-upload`), checked in Rhino 7 |
-| 27 | 🔴 | RAPID Generator / Message Box | Two Message Boxes in one routine declare `msgBoxAnswer` twice; `LOCAL` declarations deduplicated by data type instead of name | fixed (`fix/message-box-variable-name`), not yet checked in Rhino |
+| 27 | 🔴 | RAPID Generator / Message Box | Two Message Boxes in one routine declare `msgBoxAnswer` twice; `LOCAL` declarations deduplicated by data type instead of name | fixed (`fix/message-box-variable-name`), checked in Rhino 8 |
 
 ---
 
@@ -813,4 +813,5 @@ declarations of the same variable, `LOCAL VAR btnRes msgBoxAnswer;`, so the modu
 within an additional routine, and reads the name of a `LOCAL` declaration after its data type. Message
 Box got a right-click *Override Variable Name* input (default `msgBoxAnswer`) and a remark when other
 Message Boxes on the canvas write the same answer variable. Regression tests in `RAPIDGeneratorTests`
-(`RequiresRhino`, not run yet).
+(`RequiresRhino`, not run yet). Checked by the user in Rhino 8 (2026-12-16): one declaration per name,
+override and remark work.
